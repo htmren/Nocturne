@@ -1,0 +1,29 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python cache & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Editors & logs
+.vscode/
+.idea/
+*.log
+*.tmp
+*.bak
+
+# Environment & local secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Local encrypted save files & draft exports
+*.nocsave
+*.zip
+*.docx

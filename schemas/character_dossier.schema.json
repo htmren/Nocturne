@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nocturne 2189 Character Dossier Public Schema",
+  "type": "object",
+  "required": [
+    "npc_id",
+    "name",
+    "axis",
+    "mbti",
+    "home_atlas"
+  ],
+  "properties": {
+    "npc_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "axis": {
+      "type": "string"
+    },
+    "mbti": {
+      "type": "string"
+    },
+    "home_atlas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nocturne 2189 World Pack Public Schema",
+  "type": "object",
+  "required": [
+    "pack_id",
+    "version",
+    "world_year",
+    "sub_locations",
+    "side_gigs",
+    "slice_of_life_events"
+  ],
+  "properties": {
+    "pack_id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "world_year": {
+      "type": "integer",
+      "const": 2189
+    },
+    "sub_locations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "side_gigs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "slice_of_life_events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

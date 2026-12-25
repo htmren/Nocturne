@@ -1,0 +1,31 @@
+name: Schema Check & Public Spoiler Guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-public-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Nocturne
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Ensure Zero Empty Files Outside web/
+        run: |
+          EMPTY_FILES=$(find .github docs samples schemas tools -type f -empty)
+          if [ -n "$EMPTY_FILES" ]; then
+            echo "::error::Phát hiện tệp rỗng 0 byte chưa hoàn thiện:"
+            echo "$EMPTY_FILES"
+            exit 1
+          fi
+
+      - name: Run Public Pack & Spoiler Guard Validator
+        run: python tools/validate_pack.py

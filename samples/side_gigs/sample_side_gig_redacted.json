@@ -1,0 +1,13 @@
+{
+  "id": "GIG-UND-014",
+  "title": "Giao Kiện Băng Từ Chống Nhiễu",
+  "district": "Underline",
+  "origin_location_id": "UND-02",
+  "destination_location_id": "MID-04",
+  "objective": "Deliver a lead-lined tin box containing 3 analog reels from Chợ Linh Kiện Cầu Ngầm (UND-02) to Ga Trung Tâm Grand Harbor (MID-04) before 22:00 (passing or bypassing the BDC checkpoint at MID-07).",
+  "rewards": [
+    "450 Credits",
+    "Free Late-Night Noodle Voucher at Hẻm Mì Đêm (UND-03)"
+  ],
+  "hidden_lore_hook": "[REDACTED_LORE_HOOK]"
+}

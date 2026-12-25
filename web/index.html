@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NOCTURNE // 2189 — Interactive Sci-Fi Noir Roleplay</title>
+  <meta name="description" content="Trải nghiệm nhập vai tương tác khoa học viễn tưởng, trinh thám và lãng mạn đa giới tính. 100% Web tĩnh BYOK — mã hóa cục bộ AES-GCM." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body data-district="Midtown">
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div id="fileProtocolBanner" class="banner banner-warn hidden">
+    Bạn đang mở trực tiếp bằng <code>file://</code>. Để trình duyệt nạp được mô-đun ES6 và gói <code>.nocpack</code>, vui lòng chạy qua HTTP cục bộ (<code>python -m http.server 8000</code> tại thư mục <code>Nocturne/web</code>) hoặc GitHub Pages.
+  </div>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- 1. BOOT & VAULT GATE -->
+  <section id="view-gate" class="screen active">
+    <header class="gate-header">
+      <div class="brand">NOCTURNE <span class="brand-dim">// 2189</span></div>
+      <span class="pill">100% Cục bộ · BYOK</span>
+    </header>
+    <main class="gate-main">
+      <div class="glass-card corner-frame gate-card">
+        <p class="eyebrow">CỔNG BẢO MẬT CÁ NHÂN NSAT</p>
+        <h1 id="gateTitle">Mở khóa khoang dữ liệu</h1>
+        <p id="gateSubtitle" class="muted">
+          Toàn bộ lịch sử trò chuyện, bản lưu và API Key đều được mã hóa <strong>AES-GCM 256-bit</strong> ngay trên thiết bị của bạn. Không máy chủ trung gian, không ghi log.
+        </p>
+
+        <form id="gateForm" class="stack-md">
+          <div class="field">
+            <label for="gatePin">Mã PIN cá nhân (4–6 chữ số)</label>
+            <input id="gatePin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" placeholder="••••••" autocomplete="current-password" required />
+          </div>
+
+          <div id="gateKeyWrap" class="field">
+            <label for="gateApiKey">Gemini API Key (BYOK — tùy chọn khi chỉ xem thử giao diện)</label>
+            <input id="gateApiKey" type="password" placeholder="AIzaSy..." autocomplete="off" />
+            <a class="hint-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">
+              Lấy API Key miễn phí trong 60 giây tại Google AI Studio ↗
+            </a>
+          </div>
+
+          <div id="gateError" class="inline-error hidden"></div>
+
+          <button id="gateSubmitBtn" type="submit" class="btn btn-primary btn-block">
+            Khởi tạo khoang &amp; Tiếp tục
+          </button>
+        </form>
+
+        <div class="divider"><span>xem thử nhanh hoặc khôi phục</span></div>
+        <button id="btnEphemeral" type="button" class="btn btn-secondary btn-block">
+          Xem thử giao diện ngay (Phiên tạm RAM · Không cần Key)
+        </button>
+        <button id="btnGateImport" type="button" class="btn btn-ghost btn-block" style="margin-top:0.5rem">
+          Nhập tệp .nocsave có sẵn
+        </button>
+        <input id="gateImportFile" type="file" accept=".nocsave,.json" class="hidden" />
+      </div>
+      <p class="gate-footnote">
+        Lựa chọn <strong>Phiên tạm RAM</strong> không ghi dữ liệu xuống trình duyệt — đóng tab là tự hủy.
+      </p>
+    </main>
+  </section>
+
+  <!-- 2. UPGRADED INTERACTIVE WELCOME HUB -->
+  <section id="view-welcome" class="screen">
+    <header class="topbar welcome-topbar">
+      <div class="brand">NOCTURNE <span class="brand-dim">// 2189</span></div>
+      <div class="topbar-actions">
+        <button id="btnWelcomeOoc" type="button" class="btn btn-ghost btn-sm">Trợ lý OOC</button>
+        <button id="btnWelcomeSlots" type="button" class="btn btn-ghost btn-sm">Hồ sơ</button>
+        <button id="btnWelcomeStartTop" type="button" class="btn btn-primary btn-sm">Bắt đầu ▶</button>
+      </div>
+    </header>
+
+    <!-- HERO: Live 5-district backdrop + Rain Canvas + 00:00:00 Clock + 5-card TOC -->
+    <div class="hero-stage">
+      <div id="welcomeHeroBg" class="hero-bg"></div>
+      <div class="hero-scrim"></div>
+      <canvas id="heroRainCanvas" class="hero-rain" aria-hidden="true"></canvas>
+
+      <div class="hero-inner">
+        <div class="hero-clock-row">
+          <span class="eyebrow" style="margin:0">ĐẶC KHU ĐÔ THỊ TỰ TRỊ NSAT · 2189</span>
+          <span class="sync-clock-badge mono">
+            <span class="dot-accent"></span>
+            EVE SYNC <strong id="heroSyncClock">00:00:00</strong>
+          </span>
+        </div>
+
+        <h1>Một thành phố không ngủ, nơi ký ức có giá và mọi lựa chọn đều để lại vết hằn.</h1>
+        <p class="hero-lead">
+          Chatbot nhập vai khoa học viễn tưởng, trinh thám phá án và lãng mạn trưởng thành đa giới tính. Bạn không cần API Key để trải nghiệm trọn vẹn cẩm nang tương tác dưới đây — khi sẵn sàng, mọi dữ liệu đều được mã hóa cục bộ trên chính thiết bị của bạn.
+        </p>
+
+        <div class="hero-cta">
+          <button id="btnWelcomeStart" type="button" class="btn btn-primary btn-lg">Tạo Công Dân Mới ▶</button>
+          <button id="btnWelcomeContinue" type="button" class="btn btn-secondary btn-lg hidden">Tiếp tục hồ sơ gần nhất</button>
+          <label class="checkbox-inline">
+            <input id="chkSkipWelcome" type="checkbox" />
+            <span>Không hiện lại lần sau</span>
+          </label>
+        </div>
+
+        <nav class="hero-toc" aria-label="Mục lục cẩm nang">
+          <button type="button" class="toc-card" data-scroll-to="sec-districts">
+            <span class="mono-dim">I</span><strong>5 Đặc khu &amp; Atlas</strong>
+          </button>
+          <button type="button" class="toc-card" data-scroll-to="sec-link">
+            <span class="mono-dim">II</span><strong>Luật Neural Link</strong>
+          </button>
+          <button type="button" class="toc-card" data-scroll-to="sec-cast">
+            <span class="mono-dim">III</span><strong>5 Nhân vật chính</strong>
+          </button>
+          <button type="button" class="toc-card" data-scroll-to="sec-heat">
+            <span class="mono-dim">IV</span><strong>Phá án &amp; Heat</strong>
+          </button>
+          <button type="button" class="toc-card" data-scroll-to="sec-demo">
+            <span class="mono-dim">V</span><strong>Chơi thử &amp; Quiz</strong>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <main class="welcome-main">
+      <!-- I. 5 DISTRICTS + ATLAS LIGHTBOX -->
+      <section id="sec-districts" class="welcome-section">
+        <div class="section-head">
+          <p class="eyebrow">PHẦN I · ĐỊA LÝ &amp; NHỊP SỐNG 24/24</p>
+          <h2>5 Đặc Khu — Bấm để đổi bầu không khí toàn trang</h2>
+          <p class="muted">Đọc dòng đầu là đủ chơi; bấm <strong>Mở sổ tay đặc khu</strong> nếu bạn muốn xem địa điểm nổi bật, luật giới nghiêm và tin đồn đường phố.</p>
+        </div>
+        <div id="welcomeDistricts" class="district-grid"></div>
+
+        <article id="atlasLightboxCard" class="atlas-showcase corner-frame" role="button" tabindex="0">
+          <img src="./assets/images/maps/nocturne_atlas_map.webp" alt="Nocturne Hidden Atlas 2189" loading="lazy" />
+          <div class="atlas-overlay">
+            <span class="eyebrow" style="margin:0">BẢN ĐỒ ĐỊA HÌNH QUẦN ĐẢO</span>
+            <h3>Nocturne Hidden Atlas 2189</h3>
+            <span class="tag tag-accent">🔍 Bấm để phóng to bản đồ toàn màn hình</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- II. 4 NEURAL LINK VISUAL SIMULATOR -->
+      <section id="sec-link" class="welcome-section">
+        <div class="section-head">
+          <p class="eyebrow">PHẦN II · CÔNG NGHỆ &amp; CÁI GIÁ VẬT LÝ</p>
+          <h2>Thị giác công dân — Chọn thử 4 phân hạng Neural Link</h2>
+          <p class="muted">Mọi công nghệ ở Nocturne đều đi kèm sự đánh đổi. Bạn hoàn toàn có thể chơi nhân vật <strong>Unlinked</strong> (không cấy chip).</p>
+        </div>
+        <div id="linkSimBox" class="link-sim-card"></div>
+      </section>
+
+      <!-- III. 5 CHARACTERS REDACTED DOSSIERS + GENDER PREVIEW -->
+      <section id="sec-cast" class="welcome-section">
+        <div class="section-head section-head-row">
+          <div>
+            <p class="eyebrow">PHẦN III · HỒ SƠ DÁN KÍN MỘT NỬA</p>
+            <h2>5 Con Người Bạn Sẽ Chạm Mặt</h2>
+            <p class="muted">Bấm thử chuyển giới tính MC để thấy cách xưng hô &amp; khoảng cách cư xử thay đổi tự nhiên.</p>
+          </div>
+          <div id="castGenderToggle" class="segmented-control" role="group" aria-label="Xem thử theo giới tính MC">
+            <button type="button" class="active" data-gender-pv="Female">MC Nữ</button>
+            <button type="button" data-gender-pv="Male">MC Nam</button>
+            <button type="button" data-gender-pv="NonBinary">Phi nhị nguyên</button>
+          </div>
+        </div>
+        <div id="welcomeCast" class="cast-grid-lg"></div>
+      </section>
+
+      <!-- IV. HEAT 0 -> 5 INTERACTIVE SLIDER -->
+      <section id="sec-heat" class="welcome-section">
+        <div class="section-head">
+          <p class="eyebrow">PHẦN IV · TRINH THÁM &amp; RỦI RO THẬT</p>
+          <h2>Thang truy vết Heat (0 → 5)</h2>
+          <p class="muted">Kéo thử thanh trượt để cảm nhận thế giới phản ứng thế nào khi cuộc điều tra của bạn bắt đầu lộ liễu.</p>
+        </div>
+        <div class="glass-card corner-frame heat-sim-card">
+          <div class="row-gap" style="justify-content:space-between;flex-wrap:wrap;">
+            <strong id="welcomeHeatLabel" class="mono">Heat 0/5 — Cấp 1 · Bình thường</strong>
+            <span class="mono-dim">Kéo 0 → 5</span>
+          </div>
+          <input id="welcomeHeatSlider" class="heat-range" type="range" min="0" max="5" step="1" value="1" />
+          <div id="welcomeHeatMsg" class="heat-msg"></div>
+        </div>
+      </section>
+
+      <!-- V. HOW TO PLAY (DO/DON'T) + MINI DEMO + 20s QUIZ -->
+      <section id="sec-demo" class="welcome-section">
+        <div class="section-head">
+          <p class="eyebrow">PHẦN V · CHƠI THẾ NÀO &amp; THỬ NGAY 1 LƯỢT</p>
+          <h2>Luật nhập vai tự do &amp; Mini-Demo Offline</h2>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1.1rem">
+          <div class="glass-card guide-card guide-do">
+            <h3 style="color:#34d399">Nên</h3>
+            <ul class="list-tight">
+              <li>Tự tạo nghề nghiệp, tính cách và giả thuyết riêng của bạn.</li>
+              <li>Phối hợp nhiều nhân vật &amp; tổ chức để đối chiếu 4 nhánh chứng cứ.</li>
+              <li>Chủ động cãi lại, từ chối hoặc đi hướng riêng ngoài kịch bản.</li>
+              <li>Dùng <strong>Reroll / Sửa / Quay lui</strong> bất cứ khi nào muốn tinh chỉnh cảnh.</li>
+            </ul>
+          </div>
+          <div class="glass-card guide-card guide-dont">
+            <h3 style="color:#f87171">Tránh</h3>
+            <ul class="list-tight">
+              <li>Không cần cố làm "cứu thế chủ hoàn hảo" — mọi lựa chọn đều có cái giá.</li>
+              <li>Đừng lộ liễu kiểm tra tài liệu mật khi <strong>Heat</strong> đang cao.</li>
+              <li>Không chia sẻ API Key cá nhân hoặc ảnh chụp chứa khóa cho người khác.</li>
+              <li>Đừng quên xuất bản lưu <strong>.nocsave</strong> khi đổi thiết bị.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="glass-card corner-frame demo-card">
+          <div class="row-gap" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:0.6rem">
+            <strong class="mono">DEMO OFFLINE · 22:30 · HẺM MÌ ĐÊM (UND-03)</strong>
+            <span class="tag tag-accent">Không cần API Key</span>
+          </div>
+          <p class="muted" style="margin:0 0 0.75rem">
+            Mưa ngưng tụ rơi lách tách lên mái tôn. Bàn bên cạnh có hai người đang thì thầm về chiếc đèn ngủ miễn phí mới phát ở khu container UND-08.
+          </p>
+          <div id="miniDemoButtons" class="row-gap" style="flex-wrap:wrap"></div>
+          <div id="miniDemoOutput" class="demo-output">
+            <span class="muted">Chọn một hành động bên trên để xem cách Nocturne dẫn cảnh Dual-Track và cập nhật chỉ số.</span>
+          </div>
+        </div>
+
+        <div class="glass-card corner-frame quiz-card" style="margin-top:1.1rem">
+          <div class="section-head" style="margin-bottom:0.75rem">
+            <p class="eyebrow" style="margin:0">TRẮC NGHIỆM 20 GIÂY</p>
+            <h3 style="margin-top:0.2rem">Bạn bắt đầu ở tầng nào của Nocturne?</h3>
+          </div>
+          <div id="welcomeQuizWrap"></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- 3. MULTI-SLOT MANAGER -->
+  <section id="view-slots" class="screen">
+    <header class="topbar">
+      <div class="brand">NOCTURNE <span class="brand-dim">// HỒ SƠ</span></div>
+      <div class="topbar-actions">
+        <button id="btnSlotsWelcome" type="button" class="btn btn-ghost btn-sm">Trang giới thiệu</button>
+        <button id="btnSlotsDemo" type="button" class="btn btn-secondary btn-sm">Tạo nhanh hồ sơ xem trước</button>
+        <button id="btnSlotsImport" type="button" class="btn btn-ghost btn-sm">Nhập .nocsave</button>
+        <button id="btnSlotsSettings" type="button" class="btn btn-ghost btn-sm">Cài đặt</button>
+        <button id="btnSlotsNew" type="button" class="btn btn-primary btn-sm">+ Tạo MC mới</button>
+      </div>
+    </header>
+    <input id="slotsImportFile" type="file" accept=".nocsave,.json" class="hidden" />
+    <main class="slots-main">
+      <h1>Quản lý hồ sơ công dân</h1>
+      <p class="muted">Mỗi hồ sơ lưu độc lập dòng thời gian, bản đồ quan hệ 5D, mức truy vết Heat và lịch sử trò chuyện.</p>
+      <div id="slotList" class="slot-grid"></div>
+    </main>
+  </section>
+
+  <!-- 4. MC ONBOARDING STUDIO (3 BƯỚC) -->
+  <section id="view-onboarding" class="screen">
+    <header class="topbar">
+      <div class="brand">NOCTURNE <span class="brand-dim">// ĐĂNG KÝ NSAT</span></div>
+      <div class="topbar-actions">
+        <button id="btnObOoc" type="button" class="btn btn-ghost btn-sm">✨ Hỏi Trợ lý OOC</button>
+        <button id="btnObCancel" type="button" class="btn btn-ghost btn-sm">Quay lại</button>
+      </div>
+    </header>
+    <main class="onboarding-main">
+      <div class="glass-card corner-frame onboarding-card">
+        <div class="step-indicators">
+          <span class="step-pill active" data-step="1">1. Nhận diện</span>
+          <span class="step-pill" data-step="2">2. Xuất thân &amp; Link</span>
+          <span class="step-pill" data-step="3">3. Unresolved Link</span>
+        </div>
+
+        <form id="obForm" class="stack-md">
+          <div class="ob-step active" data-step="1">
+            <h2>Nhận diện &amp; Đa giới tính</h2>
+            <div class="grid-2">
+              <div class="field">
+                <label for="obName">Tên công dân *</label>
+                <input id="obName" type="text" maxlength="60" placeholder="VD: Hải Phong / Minh Anh / Linh" required />
+              </div>
+              <div class="field">
+                <label for="obAge">Độ tuổi (bắt buộc 18+) *</label>
+                <input id="obAge" type="number" min="18" max="99" value="25" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="obGender">Bản dạng giới</label>
+                <select id="obGender">
+                  <option value="Female">Nữ (Female)</option>
+                  <option value="Male">Nam (Male)</option>
+                  <option value="NonBinary">Phi nhị nguyên / Trung tính (NonBinary)</option>
+                  <option value="Custom">Tự định nghĩa (Custom)</option>
+                </select>
+              </div>
+              <div class="field hidden" id="obCustomGenderWrap">
+                <label for="obCustomGender">Nhãn tự định nghĩa</label>
+                <input id="obCustomGender" type="text" maxlength="60" placeholder="VD: Genderfluid / Androgynous" />
+              </div>
+              <div class="field">
+                <label for="obPronounPublic">Xưng hô xã giao ban đầu</label>
+                <select id="obPronounPublic">
+                  <option value="tôi - cô">tôi - cô</option>
+                  <option value="tôi - cậu">tôi - cậu</option>
+                  <option value="tôi - anh">tôi - anh</option>
+                  <option value="tôi - bạn">tôi - bạn</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="obPronounIntimate">Gu xưng hô khi thân thiết</label>
+                <select id="obPronounIntimate">
+                  <option value="auto">Tự động theo nhân vật</option>
+                  <option value="tôi - em">tôi - em</option>
+                  <option value="anh - em">anh - em</option>
+                  <option value="tôi - cậu">tôi - cậu</option>
+                  <option value="tôi - anh">tôi - anh</option>
+                  <option value="name_only">Chỉ gọi tên riêng</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="obPresentation">Khí chất / ngoại hình ngắn</label>
+                <input id="obPresentation" type="text" maxlength="200" placeholder="VD: Cao gầy, áo khoác cũ vương mùi mực in" />
+              </div>
+            </div>
+          </div>
+
+          <div class="ob-step" data-step="2">
+            <h2>Khu vực cư trú, Nghề nghiệp &amp; Neural Link</h2>
+            <div class="grid-2">
+              <div class="field">
+                <label for="obDistrict">Đặc khu khởi đầu</label>
+                <select id="obDistrict">
+                  <option value="Midtown">Midtown (Trung lưu / Cảng Grand Harbor)</option>
+                  <option value="Underline">Underline (Tầng ngầm / Chợ đen)</option>
+                  <option value="Aurelia">Aurelia (Thượng lưu / Tháp kính)</option>
+                  <option value="Zero District">Zero District (Vùng đệm rìa Tây Nam)</option>
+                  <option value="The Ether">The Ether (Không gian số)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="obLink">Phân hạng Neural Link</label>
+                <select id="obLink">
+                  <option value="Standard">Standard (Mượt, chịu giám sát BDC)</option>
+                  <option value="Outdated">Outdated (Dễ trễ nhịp, hay nóng gáy)</option>
+                  <option value="Modified">Modified (Bẻ khóa, cấm vào Aurelia)</option>
+                  <option value="Unlinked">Unlinked (Không cấy chip — miễn nhiễm quét)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="obOccupation">Nghề nghiệp đời thường</label>
+              <input id="obOccupation" type="text" maxlength="120" placeholder="VD: Thợ sửa băng analog / Sinh viên / Nhà báo tự do" />
+              <div class="chip-row" id="obJobChips"></div>
+            </div>
+          </div>
+
+          <div class="ob-step" data-step="3">
+            <h2>The Unresolved Link (Giả thuyết riêng của MC)</h2>
+            <p class="muted">Bạn <strong>không phải</strong> cứu thế chủ định mệnh — chọn 1 hiện tượng nhỏ khiến cuộc sống của bạn va vào thế giới Nocturne.</p>
+            <div id="obLinkCards" class="link-grid"></div>
+            <div class="field">
+              <label for="obManifest">Biểu hiện bất thường bạn hay gặp</label>
+              <textarea id="obManifest" rows="2" maxlength="350" placeholder="VD: Mỗi khi đứng gần thiết bị hỏng ở tầng hầm, màn hình luôn chớp dãy số 00:00:00 trong 1 giây."></textarea>
+            </div>
+            <div class="field">
+              <label for="obHypothesis">Giả thuyết hiện tại của chính bạn ([PLAYER_CLAIMED])</label>
+              <input id="obHypothesis" type="text" maxlength="350" placeholder="VD: Chắc do nhiễu điện cục bộ ở khu nhà cũ." />
+            </div>
+          </div>
+
+          <div class="ob-nav">
+            <button id="btnObPrev" type="button" class="btn btn-ghost hidden">← Bước trước</button>
+            <div class="spacer"></div>
+            <button id="btnObNext" type="button" class="btn btn-primary">Tiếp theo →</button>
+            <button id="btnObSubmit" type="submit" class="btn btn-primary hidden">Bước vào Nocturne ▶</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </section>
+
+  <!-- 5. MAIN NARRATIVE WORKSPACE -->
+  <section id="view-play" class="screen workspace-screen">
+    <div id="workspaceBgLayer" class="workspace-bg-layer" aria-hidden="true"></div>
+    <header class="topbar workspace-topbar">
+      <div class="topbar-left">
+        <button id="btnToggleHud" type="button" class="btn btn-ghost btn-sm" title="Bật/tắt bảng HUD">☰ HUD</button>
+        <div class="loc-badge">
+          <span class="dot-accent"></span>
+          <span id="hudDistrictLabel">MIDTOWN</span>
+          <span class="mono-dim" id="hudLocationId">MID-05</span>
+        </div>
+      </div>
+      <div class="topbar-stats mono">
+        <span id="hudClock">T1·N1 19:30</span>
+        <span id="hudCredits">1,200 Cr</span>
+        <span id="hudLoad">Link: 1/5</span>
+        <span class="pill-act" id="hudAct">ACT_1</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnToggleAdvisor" type="button" class="btn btn-ghost btn-sm">OOC</button>
+        <button id="btnPlaySlots" type="button" class="btn btn-ghost btn-sm">Hồ sơ</button>
+        <button id="btnPlaySettings" type="button" class="btn btn-ghost btn-sm">⚙</button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <aside id="hudPanel" class="hud-panel">
+        <div class="hud-tabs" role="tablist">
+          <button class="hud-tab active" data-tab="5d" type="button">5D</button>
+          <button class="hud-tab" data-tab="cases" type="button">Án</button>
+          <button class="hud-tab" data-tab="map" type="button">Map</button>
+          <button class="hud-tab" data-tab="mc" type="button">MC</button>
+        </div>
+        <div id="hudContent" class="hud-content"></div>
+      </aside>
+
+      <main class="narrative-col">
+        <div id="worldTickerBar" class="ticker-bar">
+          <span class="mono-dim">TIN ĐÔ THỊ</span>
+          <span id="worldTickerText">...</span>
+        </div>
+        <div id="chatLog" class="chat-log"></div>
+        <div class="composer-wrap">
+          <div class="composer-tools">
+            <button type="button" class="chip-btn" data-insert="*...*">+ Hành động (*...*)</button>
+            <button type="button" class="chip-btn" data-insert='&quot;...&quot;'>+ Lời thoại (&quot;...&quot;)</button>
+            <select id="modelSelect" class="model-select" title="Chọn mô hình Gemini">
+              <option value="gemini-2.5-flash">2.5 Flash (Nhanh)</option>
+              <option value="gemini-2.5-pro">2.5 Pro (Sâu sắc)</option>
+            </select>
+            <span id="activeModelStatus" class="mono-dim"></span>
+          </div>
+          <form id="chatForm" class="composer-form">
+            <textarea id="chatInput" rows="2" placeholder="Nhập hành động hoặc lời nói của bạn... (Shift+Enter xuống dòng, Enter gửi)"></textarea>
+            <button id="btnStopStream" type="button" class="btn btn-danger hidden">Dừng</button>
+            <button id="btnSend" type="submit" class="btn btn-primary">Gửi ▶</button>
+          </form>
+        </div>
+      </main>
+
+      <aside id="advisorPanel" class="advisor-panel closed">
+        <div class="advisor-head">
+          <div>
+            <strong>Trợ lý Thế giới (OOC)</strong>
+            <div class="mono-dim">ACT_1 Zero-Spoiler · Flash</div>
+          </div>
+          <button id="btnCloseAdvisor" type="button" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div class="advisor-quick">
+          <button type="button" class="chip-btn" data-ooc="Đánh giá giúp mình độ khả thi nếu nhân vật của mình muốn kiểm tra khu vực hiện tại vào ban đêm.">Đánh giá ý tưởng</button>
+          <button type="button" class="chip-btn" data-ooc="Tóm tắt ngắn luật khu vực hiện tại và giờ giới nghiêm cần lưu ý.">Luật khu vực</button>
+          <button type="button" class="chip-btn" data-ooc="Gợi ý các cách an toàn để hạ mức độ truy vết Heat mà không làm lộ mình.">Mẹo giảm Heat</button>
+        </div>
+        <div id="advisorLog" class="advisor-log"></div>
+        <form id="advisorForm" class="advisor-form">
+          <input id="advisorInput" type="text" placeholder="Hỏi về bối cảnh, nhân vật, chiến thuật..." />
+          <button id="btnAdvisorSend" type="submit" class="btn btn-secondary btn-sm">Hỏi</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div id="lightboxModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Phóng to hình ảnh">
+    <div class="modal-backdrop" data-close-lightbox="true"></div>
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <span id="lightboxCaption" class="mono-dim"></span>
+        <button id="btnCloseLightbox" type="button" class="btn btn-ghost btn-sm">✕ Đóng</button>
+      </div>
+      <img id="lightboxImg" src="" alt="" />
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="glass-card corner-frame modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Cài đặt BYOK &amp; Kho dữ liệu</h2>
+        <button id="btnCloseSettings" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div class="stack-md">
+        <div class="field">
+          <label for="cfgApiKey">Gemini API Key (BYOK)</label>
+          <input id="cfgApiKey" type="password" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="cfgDefaultModel">Mô hình mặc định</label>
+          <select id="cfgDefaultModel">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Siêu tốc, tiết kiệm quota)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Tâm lý sâu sắc tối đa)</option>
+          </select>
+        </div>
+        <button id="btnSaveSettings" type="button" class="btn btn-primary">Lưu cài đặt</button>
+        <div class="divider"><span>tiện ích</span></div>
+        <div class="grid-2">
+          <button id="btnExportActive" type="button" class="btn btn-secondary">Xuất .nocsave hiện tại</button>
+          <button id="btnCopyDiag" type="button" class="btn btn-secondary">Chép mã chẩn đoán ẩn danh</button>
+          <button id="btnOpenWelcomeFromCfg" type="button" class="btn btn-ghost">Mở lại trang giới thiệu</button>
+          <button id="btnLockVault" type="button" class="btn btn-danger">Khóa kho dữ liệu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT PIN MODAL -->
+  <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-pin="true"></div>
+    <div class="glass-card corner-frame modal-card modal-sm">
+      <h3 id="pinModalTitle">Nhập mã PIN</h3>
+      <p class="muted" id="pinModalDesc">Nhập mã PIN 4–6 chữ số để thực hiện thao tác.</p>
+      <input id="pinModalInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" />
+      <div class="row-gap">
+        <button id="pinModalCancel" type="button" class="btn btn-ghost flex-1">Hủy</button>
+        <button id="pinModalOk" type="button" class="btn btn-primary flex-1">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

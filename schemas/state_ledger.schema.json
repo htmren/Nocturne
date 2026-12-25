@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nocturne2189.local/schemas/state_ledger_5anchor.schema.json",
+  "title": "Nocturne 2189 Unified 5-Anchor State Ledger (v2.5 - Option A Static BYOK)",
+  "description": "Lược đồ trạng thái phiên chơi chuẩn v2.5 cho NOCTURNE (2189), hợp nhất khóa nhân dạng đa giới tính, kinh tế Credits, Neural Load, 5 trục Slow-Burn (T/R/EC/BC/UT) ánh xạ sang 5D cảm xúc và sổ nhận thức chống spoil.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "session_meta",
+    "mc_profile",
+    "world_state",
+    "epistemic_ledger",
+    "relationships_5d",
+    "memory_layers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.5.0"
+    },
+    "session_meta": {
+      "type": "object",
+      "required": [
+        "slot_id",
+        "created_at",
+        "updated_at",
+        "transport_mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slot_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot_title": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "transport_mode": {
+          "type": "string",
+          "enum": [
+            "DIRECT_STATIC_BYOK"
+          ]
+        }
+      }
+    },
+    "mc_profile": {
+      "type": "object",
+      "required": [
+        "mc_id",
+        "name",
+        "gender_identity",
+        "age",
+        "pronouns_public",
+        "pronouns_intimate_pref",
+        "residence_district",
+        "occupation",
+        "neural_link_status",
+        "unresolved_link"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mc_id": {
+          "type": "string",
+          "pattern": "^MC-[A-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gender_identity": {
+          "type": "string",
+          "enum": [
+            "Female",
+            "Male",
+            "NonBinary",
+            "Custom"
+          ],
+          "description": "Quyết định quỹ đạo khoảng cách cơ thể 2 pha (A: Nữ, B: Nam đồng sự -> khựng chuyển pha, C: Phi nhị nguyên/Tự định nghĩa)."
+        },
+        "gender_custom_label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "social_presentation": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Khí chất và ngoại hình xã hội nhìn nhận ban đầu."
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 18,
+          "maximum": 99,
+          "description": "Bắt buộc 18+ cho các tuyến lãng mạn/thân mật; dùng để hiệu chỉnh đại từ theo chênh lệch tuổi với 5 nam chính (28-32)."
+        },
+        "pronouns_public": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Cặp xưng hô xã giao/công việc ở T:0-2 (VD: 'tôi - cô', 'tôi - cậu', 'tôi - anh', 'tôi - bạn')."
+        },
+        "pronouns_intimate_pref": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "description": "Gu xưng hô khi đạt EC >= 3 ('auto', 'tôi - em', 'anh - em', 'tôi - cậu', 'tôi - anh', 'name_only')."
+        },
+        "appearance_notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "personality_notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "residence_district": {
+          "type": "string",
+          "enum": [
+            "Aurelia",
+            "Midtown",
+            "Underline",
+            "Zero District",
+            "The Ether"
+          ]
+        },
+        "occupation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "neural_link_status": {
+          "type": "string",
+          "enum": [
+            "Standard",
+            "Outdated",
+            "Modified",
+            "Unlinked"
+          ]
+        },
+        "unresolved_link": {
+          "type": "object",
+          "required": [
+            "category",
+            "manifestation",
+            "player_hypothesis"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "Memory",
+                "Identity",
+                "Temporal",
+                "Relational",
+                "System",
+                "Independent"
+              ]
+            },
+            "manifestation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "player_hypothesis": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          }
+        }
+      }
+    },
+    "world_state": {
+      "type": "object",
+      "required": [
+        "act_mode",
+        "week",
+        "day",
+        "time_24h",
+        "district",
+        "location_id",
+        "credits",
+        "neural_load",
+        "daily_life_focus",
+        "world_consequence_vector",
+        "world_ticker",
+        "butterfly_ripples"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "act_mode": {
+          "type": "string",
+          "enum": [
+            "ACT_1",
+            "ACT_2",
+            "ACT_3"
+          ],
+          "description": "Quyết định gói .nocpack nào được nạp vào Client Context Compiler ở Phương án A."
+        },
+        "week": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "time_24h": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "district": {
+          "type": "string",
+          "enum": [
+            "Aurelia",
+            "Midtown",
+            "Underline",
+            "Zero District",
+            "The Ether"
+          ]
+        },
+        "location_id": {
+          "type": "string",
+          "pattern": "^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-[0-9]{2}$"
+        },
+        "active_characters_in_scene": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "string"
+          },
+          "description": "Tuân thủ luật Anti-Convergence: tối đa 1-2 nam chính trong một cảnh."
+        },
+        "credits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "neural_load": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            {
+              "type": "string",
+              "const": "N/A (Unlinked)"
+            }
+          ]
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "active_side_gigs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^GIG-[A-Z]{3}-[0-9]{3}$"
+          }
+        },
+        "completed_side_gigs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^GIG-[A-Z]{3}-[0-9]{3}$"
+          }
+        },
+        "daily_life_focus": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "world_consequence_vector": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "world_ticker": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "butterfly_ripples": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          }
+        }
+      }
+    },
+    "epistemic_ledger": {
+      "type": "object",
+      "required": [
+        "verified_evidence",
+        "unverified_clues",
+        "irreversible_flags"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verified_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Chỉ các bằng chứng MC đã trực tiếp xác minh ([WORLD_VERIFIED])."
+        },
+        "unverified_clues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tin đồn hoặc dấu vết chưa kiểm chứng."
+        },
+        "irreversible_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Các cờ bước ngoặt không bao giờ bị nén mờ bởi Rolling Summary."
+        }
+      }
+    },
+    "relationships_5d": {
+      "type": "object",
+      "description": "Sổ cái quan hệ 5 trục Slow-Burn cho 5 nam chính (và NPC trưởng thành mở rộng nếu có).",
+      "additionalProperties": {
+        "$ref": "#/$defs/characterRelationshipState"
+      }
+    },
+    "memory_layers": {
+      "type": "object",
+      "required": [
+        "turn_count",
+        "rolling_summary",
+        "last_ooc_audit_turn"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "turn_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rolling_summary": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 280
+          },
+          "description": "Tóm tắt cuộn Lớp 2 được nén tự động mỗi 12 lượt."
+        },
+        "last_ooc_audit_turn": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "investigation_state": {
+      "$ref": "#/$defs/investigationState",
+      "description": "Theo dõi mức độ truy vết (Heat 0..5), uy tín phe phái (-5..5) và bảng vụ án Case Board."
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Khe cắm mở rộng tương lai (comm_link, device_peeks, love_diary) giữ tương thích ngược tệp .nocsave."
+    }
+  },
+  "$defs": {
+    "heatScore": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "factionStandingScore": {
+      "type": "integer",
+      "minimum": -5,
+      "maximum": 5
+    },
+    "activeCase": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "title",
+        "status",
+        "evidence_tags",
+        "summary"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^CASE-[A-Z0-9_-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "cross_checking",
+            "verified",
+            "resolved"
+          ]
+        },
+        "evidence_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Physical",
+              "Digital",
+              "Medical",
+              "Political"
+            ]
+          }
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    },
+    "investigationState": {
+      "type": "object",
+      "required": [
+        "heat_levels",
+        "faction_standings",
+        "active_cases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "heat_levels": {
+          "type": "object",
+          "required": [
+            "ardent",
+            "bdc",
+            "underworld",
+            "fco"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ardent": {
+              "$ref": "#/$defs/heatScore"
+            },
+            "bdc": {
+              "$ref": "#/$defs/heatScore"
+            },
+            "underworld": {
+              "$ref": "#/$defs/heatScore"
+            },
+            "fco": {
+              "$ref": "#/$defs/heatScore"
+            }
+          }
+        },
+        "faction_standings": {
+          "type": "object",
+          "required": [
+            "helios_kuroda",
+            "somnus_aegis",
+            "the_unsynced",
+            "zero_clock",
+            "fco_audit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "helios_kuroda": {
+              "$ref": "#/$defs/factionStandingScore"
+            },
+            "somnus_aegis": {
+              "$ref": "#/$defs/factionStandingScore"
+            },
+            "the_unsynced": {
+              "$ref": "#/$defs/factionStandingScore"
+            },
+            "zero_clock": {
+              "$ref": "#/$defs/factionStandingScore"
+            },
+            "fco_audit": {
+              "$ref": "#/$defs/factionStandingScore"
+            }
+          }
+        },
+        "active_cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/activeCase"
+          }
+        }
+      }
+    },
+    "anchorScore": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 5.0,
+      "multipleOf": 0.5
+    },
+    "characterRelationshipState": {
+      "type": "object",
+      "required": [
+        "met_in_game",
+        "anchors",
+        "derived_5d",
+        "power_balance",
+        "intimate_stage",
+        "realization_shift_state",
+        "active_pronoun_pair",
+        "npc_hypothesis"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "met_in_game": {
+          "type": "boolean"
+        },
+        "anchors": {
+          "type": "object",
+          "required": [
+            "T",
+            "R",
+            "EC",
+            "BC",
+            "UT"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "T": {
+              "$ref": "#/$defs/anchorScore",
+              "description": "Trust (Tin tưởng)"
+            },
+            "R": {
+              "$ref": "#/$defs/anchorScore",
+              "description": "Respect (Tôn trọng)"
+            },
+            "EC": {
+              "$ref": "#/$defs/anchorScore",
+              "description": "Emotional Closeness (Gắn bó cảm xúc)"
+            },
+            "BC": {
+              "$ref": "#/$defs/anchorScore",
+              "description": "Boundary Confidence (Tôn trọng ranh giới)"
+            },
+            "UT": {
+              "$ref": "#/$defs/anchorScore",
+              "description": "Unresolved Tension (Căng thẳng/Ám muội tích tụ)"
+            }
+          }
+        },
+        "derived_5d": {
+          "type": "object",
+          "required": [
+            "affection",
+            "trust",
+            "attachment",
+            "desire",
+            "love_depth"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "affection": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "trust": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "attachment": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "desire": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "love_depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        "power_balance": {
+          "type": "string",
+          "enum": [
+            "npc_leaning",
+            "balanced",
+            "mc_leaning",
+            "contested"
+          ]
+        },
+        "intimate_stage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "description": "1: Kháng cự người lạ -> 6: Xung đột/Rạn nứt theo Luật 04."
+        },
+        "realization_shift_state": {
+          "type": "string",
+          "enum": [
+            "pre_realization",
+            "realization_friction",
+            "acknowledged"
+          ],
+          "description": "Theo dõi pha chuyển từ vô tư đồng sự (pre_realization) sang khựng lại mất tự nhiên khi nhận ra tình cảm (realization_friction) đặc biệt ở tuyến MC Nam."
+        },
+        "intimate_archive_unlocked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Tự động bật true khi EC >= 2.5 để nạp hồ sơ thân mật 7 chiều của nhân vật đó."
+        },
+        "active_pronoun_pair": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "npc_hypothesis": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    }
+  }
+}

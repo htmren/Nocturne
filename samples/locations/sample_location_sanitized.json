@@ -1,0 +1,17 @@
+{
+  "id": "MID-05",
+  "name": "The Silent Reel & Print",
+  "district": "Midtown",
+  "atmosphere": "Warm amber desk lamps contrasted against cobalt-blue (#2563EB) Metro Link reflections, soft analog tape hiss, turning paper pages, muffled overhead maglev hum, scent of aged paper, dehumidifier ozone, and canned oolong tea",
+  "key_features": [
+    "Physical paper archive shelves and analog cassette listening booths",
+    "Quiet acoustic shelter for resting Neural Link load",
+    "Locked rear cabinet storing cleared 2179–2184 magnetic reels"
+  ],
+  "available_activities": [
+    "Read physical archives",
+    "Rent analog listening booth",
+    "Rest Neural Link"
+  ],
+  "hidden_lore_hook": "[REDACTED_LORE_HOOK]"
+}

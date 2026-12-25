@@ -1,0 +1,21 @@
+{
+  "format": "NOCTPACK1",
+  "version": "2.5.0-option-a",
+  "bundles": {
+    "ACT_1": {
+      "file": "runtime_act1.nocpack",
+      "bytes": 165520,
+      "sha256": "5738a85f5ca927d83a27718bea529d07094506d4ca9eea2f615f77e93d65b357"
+    },
+    "ACT_2": {
+      "file": "runtime_act2.nocpack",
+      "bytes": 176496,
+      "sha256": "eb7aa47c1882dba3bb29e7ed73fc168f4e5bdad992e685af380d3364aed48f3f"
+    },
+    "ACT_3": {
+      "file": "runtime_act3.nocpack",
+      "bytes": 182056,
+      "sha256": "c2add22912125f4b3c62e7a0854a3b0cfb11b011fcbef00c549f4329634f83fc"
+    }
+  }
+}

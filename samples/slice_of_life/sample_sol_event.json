@@ -1,0 +1,12 @@
+{
+  "id": "SOL-ADRIAN-01",
+  "character": "Adrian Voss",
+  "mbti": "ISTJ",
+  "district": "Midtown",
+  "location_id": "MID-05",
+  "trigger_condition": "Late Night (23:30 - 00:30) / Location == MID-05 / Quiet shop",
+  "bio_digital_mechanic": "[REDACTED_BIO_DIGITAL_TRIGGER]",
+  "scene_prompt": "Adrian sits at a corner desk of The Silent Reel & Print (MID-05) with a dead-battery analog tape recorder, stepping back half a pace as his mechanical heart ticks louder when MC approaches.",
+  "sample_dialogue": "Đứng nguyên ở đó—giữ khoảng cách hai mét. Tôi chỉ đang thay pin cho chiếc máy ghi âm cũ, không có biên bản nào liên quan đến [cô/anh/cậu] tối nay cả.",
+  "epistemic_note": "[REDACTED_EPISTEMIC_NOTE]"
+}
