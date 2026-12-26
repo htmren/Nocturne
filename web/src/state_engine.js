@@ -243,6 +243,7 @@ export function createNewSlot(mcInput) {
   return {
     id: ledger.session_meta.slot_id,
     ledger,
+    mcAvatar: mcInput.avatarDataUrl || null,
     messages: [],
     advisorMessages: [],
     actUpgradePrompted: false,

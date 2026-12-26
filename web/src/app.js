@@ -28,7 +28,14 @@ import {
 import { compileGmRequest } from "./compiler.js";
 import { createDeltaStreamFilter, streamGemini } from "./transport.js";
 import { compileAdvisorRequest } from "./advisor_panel.js";
-import { DISTRICT_SHOWCASE, initWelcomeHub } from "./welcome_hub.js";
+import { DISTRICT_SHOWCASE } from "./welcome_hub.js";
+import {
+  DISTRICT_CARD_META,
+  attachCitizenIdInteractions,
+  buildCardDataFromLedger,
+  compressAvatarFile,
+  renderCitizenIdCardHtml,
+} from "./citizen_id_card.js";
 
 const CHAR_IMAGES = {
   "NPC-CORE-ADRIAN-VOSS": {
@@ -67,12 +74,25 @@ const vault = createVaultSession();
 const appState = {
   currentScreen: "gate",
   vaultExists: false,
-  welcomeInitialized: false,
   activeSlotId: null,
   activeHudTab: "5d",
   mapDistrictFilter: "ALL",
   obStep: 1,
   obLinkCategory: "System",
+  obAvatarDataUrl: null,
+  obSimDistrict: "home",
+  obSimHeat: 0,
+  sandboxIdState: {
+    name: "Kieran Tan",
+    age: 26,
+    gender_identity: "Male",
+    residenceDistrict: "Underline",
+    currentDistrict: "Midtown",
+    occupation: "Thợ sửa thiết bị âm thanh analog",
+    linkStatus: "Standard",
+    heat: 0,
+    avatarUrl: null,
+  },
   act1Pack: null,
   currentPack: null,
   isStreaming: false,
@@ -144,6 +164,99 @@ function openLightbox(src, caption = "", blurInitial = false) {
 function closeLightbox() {
   $("#lightboxModal").classList.add("hidden");
   $("#lightboxImg").src = "";
+}
+
+function openIdCardModal(data, { title = "Thẻ Công Dân Kỹ Thuật Số", sandbox = false } = {}) {
+  $("#idCardModalTitle").textContent = title;
+  $("#idCardSandboxControls").classList.toggle("hidden", !sandbox);
+  const mount = $("#idCardModalMount");
+  mount.innerHTML = renderCitizenIdCardHtml(data, { compact: false });
+  attachCitizenIdInteractions(mount);
+  $("#idCardModal").classList.remove("hidden");
+}
+
+function closeIdCardModal() {
+  $("#idCardModal").classList.add("hidden");
+}
+
+function renderSandboxIdModal() {
+  const s = appState.sandboxIdState;
+  const mockLedger = {
+    mc_profile: {
+      mc_id: "MC-PREVIEW",
+      name: s.name,
+      age: s.age,
+      gender_identity: s.gender_identity,
+      pronouns_public: "tôi - cậu",
+      pronouns_intimate_pref: "auto",
+      residence_district: s.residenceDistrict,
+      occupation: s.occupation,
+      neural_link_status: s.linkStatus,
+      unresolved_link: {
+        category: "Temporal",
+        manifestation: "Đầu cuối cũ quanh xưởng thi thoảng khựng lại đúng mốc 00:00:00 trong 1 giây.",
+      },
+    },
+    world_state: {
+      district: s.currentDistrict,
+      location_id: DISTRICT_CARD_META[s.currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-05",
+      credits: 950,
+      neural_load: s.linkStatus === "Unlinked" ? "N/A (Unlinked)" : s.currentDistrict === "Zero District" ? 0 : 2,
+    },
+    investigation_state: {
+      heat_levels: { ardent: s.heat, bdc: s.heat, underworld: 0, fco: 0 },
+    },
+  };
+  const data = buildCardDataFromLedger(mockLedger, s.avatarUrl);
+  $("#sbHeatVal").textContent = `${s.heat}/5`;
+  $("#sbHeatSlider").value = String(s.heat);
+  $("#sbLinkRow").querySelectorAll("[data-sb-link]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.sbLink === s.linkStatus);
+  });
+  $("#sbZoneRow").querySelectorAll("[data-sb-zone]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.sbZone === s.currentDistrict);
+  });
+  openIdCardModal(data, { title: "Thử nghiệm Thẻ Công Dân (Live Code)", sandbox: true });
+}
+
+function renderOnboardingIdPreview() {
+  const mount = $("#obIdCardMount");
+  if (!mount) return;
+  const resDistrict = $("#obDistrict")?.value || "Midtown";
+  const currentDistrict = appState.obSimDistrict === "home" ? resDistrict : appState.obSimDistrict;
+  const linkStatus = $("#obLink")?.value || "Standard";
+  const mockLedger = {
+    mc_profile: {
+      mc_id: `MC-${($("#obName")?.value || "CITIZEN").trim().toUpperCase().slice(0, 8)}`,
+      name: ($("#obName")?.value || "").trim() || "CÔNG DÂN MỚI",
+      age: Number($("#obAge")?.value) || 25,
+      gender_identity: $("#obGender")?.value || "Female",
+      gender_custom_label: $("#obCustomGender")?.value || "",
+      pronouns_public: $("#obPronounPublic")?.value || "tôi - cô",
+      pronouns_intimate_pref: $("#obPronounIntimate")?.value || "auto",
+      residence_district: resDistrict,
+      occupation: ($("#obOccupation")?.value || "").trim() || "Cư dân tự do Nocturne",
+      neural_link_status: linkStatus,
+      unresolved_link: {
+        category: appState.obLinkCategory || "System",
+        manifestation: ($("#obManifest")?.value || "").trim() || "Đôi khi thiết bị cũ cạnh bạn khựng lại đúng mốc 00:00:00.",
+      },
+    },
+    world_state: {
+      district: currentDistrict,
+      location_id: DISTRICT_CARD_META[currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-05",
+      credits: resDistrict === "Aurelia" ? 2800 : resDistrict === "Underline" ? 550 : 1200,
+      neural_load: linkStatus === "Unlinked" ? "N/A (Unlinked)" : 1,
+    },
+    investigation_state: {
+      heat_levels: { ardent: appState.obSimHeat, bdc: appState.obSimHeat, underworld: 0, fco: 0 },
+    },
+  };
+  const data = buildCardDataFromLedger(mockLedger, appState.obAvatarDataUrl);
+  mount.innerHTML = renderCitizenIdCardHtml(data, { compact: false });
+  attachCitizenIdInteractions(mount);
+  $("#btnObAvatarClear")?.classList.toggle("hidden", !appState.obAvatarDataUrl);
+  $("#obSimHeatVal").textContent = `${appState.obSimHeat}/5`;
 }
 
 function formatNarrativeHtml(text) {
@@ -226,34 +339,12 @@ async function initGate() {
   }
 }
 
-function syncWelcomeButtons() {
-  const hasSlots = vault.data.slots.length > 0;
-  $("#btnWelcomeContinue").classList.toggle("hidden", !hasSlots);
-  $("#chkSkipWelcome").checked = Boolean(vault.data.prefs?.skipWelcome);
-}
-
-function ensureWelcomeHubReady() {
-  if (!appState.welcomeInitialized) {
-    appState.welcomeInitialized = true;
-    initWelcomeHub({
-      onDistrictChange: (d) => setDistrictTheme(d),
-      onOpenLightbox: (src, caption) => openLightbox(src, caption, false),
-      onApplyQuizPreset: (preset) => {
-        $("#obDistrict").value = preset.district;
-        $("#obOccupation").value = preset.occupation;
-        $("#obLink").value = preset.linkStatus;
-        appState.obLinkCategory = preset.linkCategory;
-        $("#obLinkCards").querySelectorAll(".link-card").forEach((c) => {
-          c.classList.toggle("active", c.dataset.linkCat === preset.linkCategory);
-        });
-        setDistrictTheme(preset.district);
-        setOnboardingStep(1);
-        showScreen("onboarding");
-        toast("Đã điền sẵn gợi ý từ trắc nghiệm! Bạn vẫn tùy biến lại được mọi ô.", "ok");
-      },
-    });
-  }
-  syncWelcomeButtons();
+function openNewOnboarding() {
+  setOnboardingStep(1);
+  appState.obSimDistrict = "home";
+  appState.obSimHeat = Number($("#obSimHeat")?.value || 0);
+  renderOnboardingIdPreview();
+  showScreen("onboarding");
 }
 
 async function afterVaultUnlocked() {
@@ -268,12 +359,10 @@ async function afterVaultUnlocked() {
     toast(err.message, "err");
   }
 
-  if (vault.data.prefs?.skipWelcome && vault.data.slots.length > 0) {
-    ensureWelcomeHubReady();
+  if (vault.data.slots.length > 0) {
     showScreen("slots");
   } else {
-    showScreen("welcome");
-    ensureWelcomeHubReady();
+    openNewOnboarding();
   }
 }
 
@@ -358,7 +447,6 @@ function renderSlotList() {
       if (appState.activeSlotId === btn.dataset.delSlot) appState.activeSlotId = null;
       await vault.persist();
       renderSlotList();
-      syncWelcomeButtons();
       toast("Đã xóa hồ sơ.", "info");
     };
   });
@@ -409,7 +497,6 @@ async function createQuickPreviewSlot() {
   vault.data.slots.unshift(slot);
   await vault.persist();
   renderSlotList();
-  syncWelcomeButtons();
   await openSlotWorkspace(slot.id);
 }
 
@@ -447,7 +534,6 @@ async function handleImportFile(file, openDirectly = false) {
     if (existingIdx >= 0) vault.data.slots[existingIdx] = slot;
     else vault.data.slots.unshift(slot);
     await vault.persist();
-    ensureWelcomeHubReady();
     renderSlotList();
     toast(`Đã nhập hồ sơ "${slot.ledger.mc_profile.name}".`, "ok");
     if (openDirectly) await openSlotWorkspace(slot.id);
@@ -465,7 +551,10 @@ function initOnboardingControls() {
     (j) => `<button type="button" class="chip-btn" data-job="${escapeHtml(j)}">${escapeHtml(j)}</button>`,
   ).join("");
   $("#obJobChips").querySelectorAll("[data-job]").forEach((btn) => {
-    btn.onclick = () => { $("#obOccupation").value = btn.dataset.job; };
+    btn.onclick = () => {
+      $("#obOccupation").value = btn.dataset.job;
+      renderOnboardingIdPreview();
+    };
   });
 
   $("#obLinkCards").innerHTML = UNRESOLVED_LINK_OPTIONS.map(
@@ -480,6 +569,7 @@ function initOnboardingControls() {
       appState.obLinkCategory = card.dataset.linkCat;
       $("#obLinkCards").querySelectorAll(".link-card").forEach((c) => c.classList.remove("active"));
       card.classList.add("active");
+      renderOnboardingIdPreview();
     };
   });
 
@@ -489,9 +579,62 @@ function initOnboardingControls() {
     if (g === "Female") $("#obPronounPublic").value = "tôi - cô";
     else if (g === "Male") $("#obPronounPublic").value = "tôi - cậu";
     else $("#obPronounPublic").value = "tôi - bạn";
+    renderOnboardingIdPreview();
   });
 
-  $("#obDistrict").addEventListener("change", () => setDistrictTheme($("#obDistrict").value));
+  $("#obDistrict").addEventListener("change", () => {
+    setDistrictTheme($("#obDistrict").value);
+    renderOnboardingIdPreview();
+  });
+
+  [
+    "#obName",
+    "#obAge",
+    "#obCustomGender",
+    "#obPronounPublic",
+    "#obPronounIntimate",
+    "#obLink",
+    "#obOccupation",
+    "#obManifest",
+  ].forEach((sel) => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener("input", renderOnboardingIdPreview);
+    el.addEventListener("change", renderOnboardingIdPreview);
+  });
+
+  $("#btnObAvatar").onclick = () => $("#obAvatarInput").click();
+  $("#obAvatarInput").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      appState.obAvatarDataUrl = await compressAvatarFile(file);
+      renderOnboardingIdPreview();
+      toast("Đã gắn ảnh chân dung lên thẻ công dân.", "ok");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  };
+  $("#btnObAvatarClear").onclick = () => {
+    appState.obAvatarDataUrl = null;
+    renderOnboardingIdPreview();
+  };
+
+  $("#obSimDistrict").querySelectorAll("[data-sim-zone]").forEach((btn) => {
+    btn.onclick = () => {
+      appState.obSimDistrict = btn.dataset.simZone;
+      $("#obSimDistrict").querySelectorAll("[data-sim-zone]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderOnboardingIdPreview();
+    };
+  });
+  $("#obSimHeat").oninput = (e) => {
+    appState.obSimHeat = Number(e.target.value) || 0;
+    renderOnboardingIdPreview();
+  };
+
+  renderOnboardingIdPreview();
 }
 
 function setOnboardingStep(step) {
@@ -532,7 +675,11 @@ async function handleOnboardingSubmit(e) {
     link_category: appState.obLinkCategory,
     link_manifestation: $("#obManifest").value,
     link_hypothesis: $("#obHypothesis").value,
+    avatarDataUrl: appState.obAvatarDataUrl,
   });
+  appState.obAvatarDataUrl = null;
+  appState.obSimDistrict = "home";
+  appState.obSimHeat = 0;
 
   const ws = slot.ledger.world_state;
   const mc = slot.ledger.mc_profile;
@@ -551,7 +698,6 @@ async function handleOnboardingSubmit(e) {
   vault.data.prefs.lastDistrict = ws.district;
   await vault.persist();
   renderSlotList();
-  syncWelcomeButtons();
   await openSlotWorkspace(slot.id);
 }
 
@@ -821,7 +967,14 @@ function renderHud() {
   }
 
   const mc = l.mc_profile;
+  const mcCardData = buildCardDataFromLedger(l, slot.mcAvatar || null);
   wrap.innerHTML = `
+    <div id="hudMcIdMount">${renderCitizenIdCardHtml(mcCardData, { compact: true })}</div>
+    <div class="row-gap" style="margin-top:-0.25rem;">
+      <button type="button" id="btnHudZoomId" class="btn btn-secondary btn-sm flex-1">Phóng to thẻ ID</button>
+      <button type="button" id="btnHudChangeAvatar" class="btn btn-ghost btn-sm flex-1">Đổi ảnh thẻ</button>
+      <input id="hudMcAvatarInput" type="file" accept="image/*" class="hidden" />
+    </div>
     <div class="hud-box">
       <h4>Hồ sơ công dân (identity_lock)</h4>
       <div><strong>${escapeHtml(mc.name)}</strong> · ${mc.age}t</div>
@@ -846,6 +999,24 @@ function renderHud() {
         <span class="tag">Sắp mở</span>
       </div>
     </div>`;
+
+  attachCitizenIdInteractions($("#hudMcIdMount"));
+  $("#btnHudZoomId").onclick = () =>
+    openIdCardModal(mcCardData, { title: `Thẻ Công Dân — ${mc.name}`, sandbox: false });
+  $("#btnHudChangeAvatar").onclick = () => $("#hudMcAvatarInput").click();
+  $("#hudMcAvatarInput").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      slot.mcAvatar = await compressAvatarFile(file);
+      await vault.persist();
+      renderHud();
+      toast("Đã cập nhật ảnh thẻ công dân.", "ok");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  };
 }
 
 function renderChatLog() {
@@ -1144,33 +1315,13 @@ function wireEvents() {
     e.target.value = "";
   };
 
-  // Welcome Hub
-  $("#chkSkipWelcome").onchange = async (e) => {
-    vault.data.prefs.skipWelcome = e.target.checked;
-    await vault.persist();
+  // Slots (Trang giới thiệu đã tách riêng tại ./guide/index.html)
+  const openWorldGuide = () => {
+    window.location.href = "./guide/index.html";
   };
-  const goNewOnboarding = () => {
-    setOnboardingStep(1);
-    showScreen("onboarding");
-  };
-  $("#btnWelcomeStart").onclick = goNewOnboarding;
-  $("#btnWelcomeStartTop").onclick = goNewOnboarding;
-  $("#btnWelcomeContinue").onclick = () => {
-    if (vault.data.slots.length) openSlotWorkspace(vault.data.slots[0].id);
-  };
-  $("#btnWelcomeSlots").onclick = () => {
-    renderSlotList();
-    showScreen("slots");
-  };
-  $("#btnWelcomeOoc").onclick = openAdvisorOverlay;
-
-  // Slots
-  $("#btnSlotsWelcome").onclick = () => {
-    ensureWelcomeHubReady();
-    showScreen("welcome");
-  };
+  $("#btnSlotsWelcome").onclick = openWorldGuide;
   $("#btnSlotsDemo").onclick = createQuickPreviewSlot;
-  $("#btnSlotsNew").onclick = goNewOnboarding;
+  $("#btnSlotsNew").onclick = openNewOnboarding;
   $("#btnSlotsImport").onclick = () => $("#slotsImportFile").click();
   $("#slotsImportFile").onchange = (e) => {
     handleImportFile(e.target.files?.[0], false);
@@ -1179,7 +1330,10 @@ function wireEvents() {
   $("#btnSlotsSettings").onclick = openSettingsModal;
 
   // Onboarding
-  $("#btnObCancel").onclick = () => showScreen(vault.data.slots.length ? "slots" : "welcome");
+  $("#btnObCancel").onclick = () => {
+    renderSlotList();
+    showScreen("slots");
+  };
   $("#btnObOoc").onclick = openAdvisorOverlay;
   $("#btnObPrev").onclick = () => setOnboardingStep(Math.max(1, appState.obStep - 1));
   $("#btnObNext").onclick = () => {
@@ -1252,11 +1406,45 @@ function wireEvents() {
     sendAdvisorQuestion(q);
   });
 
-  // Lightbox
+  // Lightbox & Digital ID Card Modal
   $("#btnCloseLightbox").onclick = closeLightbox;
   $("#lightboxModal").querySelector("[data-close-lightbox]").onclick = closeLightbox;
+  $("#btnCloseIdModal").onclick = closeIdCardModal;
+  $("#idCardModal").querySelector("[data-close-id-modal]").onclick = closeIdCardModal;
+  $("#sbLinkRow").querySelectorAll("[data-sb-link]").forEach((btn) => {
+    btn.onclick = () => {
+      appState.sandboxIdState.linkStatus = btn.dataset.sbLink;
+      renderSandboxIdModal();
+    };
+  });
+  $("#sbZoneRow").querySelectorAll("[data-sb-zone]").forEach((btn) => {
+    btn.onclick = () => {
+      appState.sandboxIdState.currentDistrict = btn.dataset.sbZone;
+      renderSandboxIdModal();
+    };
+  });
+  $("#sbHeatSlider").oninput = (e) => {
+    appState.sandboxIdState.heat = Number(e.target.value) || 0;
+    renderSandboxIdModal();
+  };
+  $("#btnSbAvatar").onclick = () => $("#sbAvatarInput").click();
+  $("#sbAvatarInput").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      appState.sandboxIdState.avatarUrl = await compressAvatarFile(file);
+      renderSandboxIdModal();
+      toast("Đã thử gắn ảnh lên thẻ mẫu.", "ok");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  };
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeLightbox();
+    if (e.key === "Escape") {
+      closeLightbox();
+      closeIdCardModal();
+    }
   });
 
   // Settings
@@ -1294,8 +1482,7 @@ function wireEvents() {
   };
   $("#btnOpenWelcomeFromCfg").onclick = () => {
     $("#settingsModal").classList.add("hidden");
-    ensureWelcomeHubReady();
-    showScreen("welcome");
+    window.location.href = "./guide/index.html";
   };
   $("#btnLockVault").onclick = () => {
     $("#settingsModal").classList.add("hidden");
