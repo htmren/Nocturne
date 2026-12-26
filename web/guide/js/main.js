@@ -721,7 +721,7 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
 
             <div class="noc-id-back-body cast-id-back-body">
               <div class="noc-id-back-block">
-                <div class="noc-id-lbl">BỀ NỔI CÔNG KHAI</div>
+                <div class="noc-id-lbl">GHI CHÚ HÀNH CHÍNH NSAT</div>
                 <p class="noc-id-back-text">${ch.publicNote}</p>
               </div>
 
