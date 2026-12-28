@@ -54,10 +54,8 @@ export async function deriveAesKey(pin, saltBytes, iterations = PBKDF2_ITERATION
   );
 }
 
-export async function encryptPayload(dataObj, pin, meta = {}) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+export async function encryptPayloadWithKey(dataObj, key, saltB64, iterations = PBKDF2_ITERATIONS, meta = {}) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveAesKey(pin, salt);
   const plaintext = new TextEncoder().encode(JSON.stringify(dataObj));
   const cipherBuffer = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
@@ -68,13 +66,19 @@ export async function encryptPayload(dataObj, pin, meta = {}) {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
     kdf: "PBKDF2-SHA256",
-    iterations: PBKDF2_ITERATIONS,
-    salt: bytesToBase64(salt),
+    iterations,
+    salt: saltB64,
     iv: bytesToBase64(iv),
     ciphertext: bytesToBase64(new Uint8Array(cipherBuffer)),
     updatedAt: new Date().toISOString(),
     ...meta,
   };
+}
+
+export async function encryptPayload(dataObj, pin, meta = {}) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveAesKey(pin, salt, PBKDF2_ITERATIONS);
+  return encryptPayloadWithKey(dataObj, key, bytesToBase64(salt), PBKDF2_ITERATIONS, meta);
 }
 
 export async function decryptPayload(envelope, pin) {
@@ -181,10 +185,16 @@ export function createEmptyVaultData(apiKey = "") {
     apiKey: apiKey.trim(),
     slots: [],
     prefs: {
-      defaultModel: "gemini-2.5-flash",
+      defaultModel: "gemini-4-hydrogen",
       skipWelcome: false,
       lastDistrict: "Midtown",
       safetyProfile: "balanced_adult_fiction",
+      autoEpisodicSummary: true,
+      callVoice: {
+        mode: "gemini",
+        telephoneFx: false,
+        voices: {},
+      },
     },
   };
 }
@@ -235,6 +245,9 @@ export function createVaultSession() {
     ephemeral: false,
     unlocked: false,
     pin: "",
+    derivedKey: null,
+    saltB64: "",
+    iterations: PBKDF2_ITERATIONS,
     data: createEmptyVaultData(""),
   };
 
@@ -252,10 +265,15 @@ export function createVaultSession() {
       if (!/^\d{4,6}$/.test(String(pin))) {
         throw new Error("Mã PIN cần gồm 4 đến 6 chữ số.");
       }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const derivedKey = await deriveAesKey(String(pin), salt, PBKDF2_ITERATIONS);
       state = {
         ephemeral: false,
         unlocked: true,
         pin: String(pin),
+        derivedKey,
+        saltB64: bytesToBase64(salt),
+        iterations: PBKDF2_ITERATIONS,
         data: createEmptyVaultData(apiKey),
       };
       await this.persist();
@@ -266,11 +284,32 @@ export function createVaultSession() {
       if (!envelope) {
         throw new Error("Chưa có kho dữ liệu cục bộ trên thiết bị này.");
       }
-      const data = await decryptPayload(envelope, String(pin));
+      if (!envelope.salt || !envelope.iv || !envelope.ciphertext || envelope.format !== SAVE_FORMAT) {
+        throw new Error("Định dạng kho dữ liệu hoặc tệp .nocsave không hợp lệ.");
+      }
+      const saltBytes = base64ToBytes(envelope.salt);
+      const iv = base64ToBytes(envelope.iv);
+      const ciphertext = base64ToBytes(envelope.ciphertext);
+      const iterations = Number(envelope.iterations) || PBKDF2_ITERATIONS;
+      const derivedKey = await deriveAesKey(String(pin), saltBytes, iterations);
+      let data;
+      try {
+        const plainBuffer = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv },
+          derivedKey,
+          ciphertext,
+        );
+        data = JSON.parse(new TextDecoder().decode(plainBuffer));
+      } catch {
+        throw new Error("Mã PIN không chính xác hoặc tệp dữ liệu đã bị chỉnh sửa.");
+      }
       state = {
         ephemeral: false,
         unlocked: true,
         pin: String(pin),
+        derivedKey,
+        saltB64: envelope.salt,
+        iterations,
         data: {
           ...createEmptyVaultData(""),
           ...data,
@@ -288,6 +327,9 @@ export function createVaultSession() {
         ephemeral: true,
         unlocked: true,
         pin: "",
+        derivedKey: null,
+        saltB64: "",
+        iterations: PBKDF2_ITERATIONS,
         data: createEmptyVaultData(apiKey),
       };
       return state.data;
@@ -297,6 +339,9 @@ export function createVaultSession() {
         ephemeral: false,
         unlocked: false,
         pin: "",
+        derivedKey: null,
+        saltB64: "",
+        iterations: PBKDF2_ITERATIONS,
         data: createEmptyVaultData(""),
       };
     },
@@ -304,7 +349,9 @@ export function createVaultSession() {
       if (!state.unlocked || state.ephemeral) {
         return false;
       }
-      const envelope = await encryptPayload(state.data, state.pin);
+      const envelope = state.derivedKey && state.saltB64
+        ? await encryptPayloadWithKey(state.data, state.derivedKey, state.saltB64, state.iterations)
+        : await encryptPayload(state.data, state.pin);
       await writeEncryptedVault(envelope);
       return true;
     },

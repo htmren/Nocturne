@@ -188,6 +188,23 @@ function buildSignatureSvg(seed) {
   </svg>`;
 }
 
+function resolveBioMarkDisplay(linkStatus, identifyingMarks) {
+  const clean = String(identifyingMarks || "").trim();
+  if (linkStatus === "Unlinked") {
+    return { label: "BIO-MARK · 2118", text: "[EXEMPT · CHARTER 2118]", state: "exempt" };
+  }
+  if (linkStatus === "Modified") {
+    return { label: "BIO-MARK · SPOOF", text: "[MASKED // ERR-404]", state: "masked" };
+  }
+  if (linkStatus === "Outdated") {
+    return { label: "BIO-MARK · LEGACY", text: "[LEGACY · UNSCANNED]", state: "legacy" };
+  }
+  if (clean) {
+    return { label: "BIO-MARK · RECORDED", text: clean, state: "recorded" };
+  }
+  return { label: "BIO-MARK · NSAT", text: "NONE RECORDED", state: "none" };
+}
+
 export function buildCardDataFromLedger(ledger, avatarUrl = null, overrides = {}) {
   const mc = ledger?.mc_profile || {};
   const ws = ledger?.world_state || {};
@@ -218,6 +235,7 @@ export function buildCardDataFromLedger(ledger, avatarUrl = null, overrides = {}
     locationId: overrides.locationId || ws.location_id || (DISTRICT_CARD_META[currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-05"),
     occupation: (mc.occupation || "Cư dân tự do Nocturne").trim(),
     linkStatus,
+    identifyingMarks: (mc.identifying_marks || "").trim(),
     avatarUrl: avatarUrl || null,
     heat: Math.max(0, Math.min(5, Math.round(maxHeat))),
     credits: Number.isFinite(ws.credits) ? ws.credits : 900,
@@ -233,6 +251,7 @@ export function renderCitizenIdCardHtml(data, { compact = false } = {}) {
   const resMeta = DISTRICT_CARD_META[data.residenceDistrict] || DISTRICT_CARD_META.Midtown;
   const zoneMeta = DISTRICT_CARD_META[data.currentDistrict] || resMeta;
   const linkMeta = LINK_CARD_META[data.linkStatus] || LINK_CARD_META.Standard;
+  const bioMark = resolveBioMarkDisplay(data.linkStatus, data.identifyingMarks);
 
   const isZeroZone = data.currentDistrict === "Zero District";
   const isUnlinked = data.linkStatus === "Unlinked";
@@ -279,8 +298,7 @@ export function renderCitizenIdCardHtml(data, { compact = false } = {}) {
         ? `<div class="noc-id-stamp is-zero">DEAD ZONE · NO SYNC</div>`
         : "";
 
-  return `
-  <div class="noc-id-scene${compact ? " noc-id-compact" : ""}">
+  const cardMarkup = `
     <div class="noc-id-card"
          role="button"
          tabindex="0"
@@ -423,12 +441,18 @@ export function renderCitizenIdCardHtml(data, { compact = false } = {}) {
             <div><span class="noc-id-lbl">NODE</span><strong>${escapeHtml(data.locationId)}</strong></div>
             <div><span class="noc-id-lbl">CREDITS</span><strong>${Number(data.credits).toLocaleString("en-US")} Cr</strong></div>
             <div><span class="noc-id-lbl">LOAD</span><strong>${escapeHtml(String(data.neuralLoad))}</strong></div>
-            <div><span class="noc-id-lbl">HEAT</span><strong class="${data.heat >= 3 ? "is-hot" : ""}">${data.heat}/5</strong></div>
+            <div><span class="noc-id-lbl">SIGNAL</span><strong class="${data.heat >= 3 ? "is-hot" : ""}">${data.heat >= 4 ? "FLAGGED" : data.heat === 3 ? "AUDIT" : data.heat >= 1 ? "WARM" : "CLEAR"}</strong></div>
           </div>
 
-          <div class="noc-id-back-block">
-            <div class="noc-id-lbl">XƯNG HÔ ĐĂNG KÝ</div>
-            <div class="noc-id-val">${escapeHtml(data.pronouns)}</div>
+          <div class="noc-id-back-grid">
+            <div class="noc-id-back-block">
+              <div class="noc-id-lbl">${escapeHtml(bioMark.label)}</div>
+              <div class="noc-id-biomark-val is-${bioMark.state}">${escapeHtml(bioMark.text)}</div>
+            </div>
+            <div class="noc-id-back-block">
+              <div class="noc-id-lbl">XƯNG HÔ ĐĂNG KÝ</div>
+              <div class="noc-id-val">${escapeHtml(data.pronouns)}</div>
+            </div>
           </div>
         </div>
 
@@ -437,8 +461,19 @@ export function renderCitizenIdCardHtml(data, { compact = false } = {}) {
           <span class="noc-id-lbl">↻ BẤM ĐỂ LẬT MẶT TRƯỚC</span>
         </footer>
       </div>
-    </div>
-  </div>`;
+    </div>`;
+  return compact
+    ? `<div class="noc-id-scene noc-id-compact"><div class="noc-id-scale-wrap">${cardMarkup}</div></div>`
+    : `<div class="noc-id-scene">${cardMarkup}</div>`;
+}
+
+function updateCompactCardScale(scene) {
+  const wrap = scene.querySelector(".noc-id-scale-wrap");
+  if (!wrap) return;
+  const width = scene.clientWidth || 0;
+  if (width < 40) return;
+  const scale = Math.min(1, width / 460);
+  wrap.style.transform = `scale(${scale.toFixed(4)})`;
 }
 
 export function attachCitizenIdInteractions(rootEl) {
@@ -446,6 +481,18 @@ export function attachCitizenIdInteractions(rootEl) {
   const reduceMotion = typeof window !== "undefined" &&
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  rootEl.querySelectorAll(".noc-id-scene.noc-id-compact").forEach((scene) => {
+    updateCompactCardScale(scene);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => updateCompactCardScale(scene));
+    }
+    if (typeof ResizeObserver === "function" && scene.dataset.scaleBound !== "true") {
+      scene.dataset.scaleBound = "true";
+      const ro = new ResizeObserver(() => updateCompactCardScale(scene));
+      ro.observe(scene);
+    }
+  });
 
   rootEl.querySelectorAll(".noc-id-card").forEach((card) => {
     if (card.dataset.bound === "true") return;

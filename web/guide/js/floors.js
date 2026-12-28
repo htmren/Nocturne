@@ -29,7 +29,7 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
   }
 
   let activeIdx = 0;
-  let activeTab = "culture";
+  let activeTab = "vibe";
   let doorLock = false;
   let doorTimer = 0;
   let ignoreScrollUntil = 0;
@@ -69,18 +69,8 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
   ).join("");
 
   function renderPanel(floor) {
-    const renderTabBlock = (entry, isNoteItalic = false) => `
-      <div class="floor-tab-stack">
-        <p class="floor-tab-copy">${entry.body}</p>
-        ${entry.note ? `<p class="floor-tab-note${isNoteItalic ? " is-italic" : ""}">${entry.note}</p>` : ""}
-      </div>
-    `;
-
-    const tabMap = {
-      culture: renderTabBlock(floor.tabs.culture, false),
-      environment: renderTabBlock(floor.tabs.environment, false),
-      friction: renderTabBlock(floor.tabs.friction, true),
-    };
+    const items = floor.tabs[activeTab] || [];
+    const bulletsHtml = `<ul class="floor-bullets">${items.map((line) => `<li>${line}</li>`).join("")}</ul>`;
 
     const specialBadge = floor.isZeroZone
       ? `<span class="floor-special-badge is-zero">MẤT TÍN HIỆU // ZERO ZONE</span>`
@@ -98,29 +88,29 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
         <p class="floor-tagline">${floor.tagline}</p>
       </div>
 
-      <div class="floor-meta-grid">
-        <div class="floor-meta-item">
-          <span class="meta-lbl">Địa thế &amp; Bao quanh</span>
+      <div class="floor-specs">
+        <div class="floor-spec-row">
+          <span class="meta-lbl">Địa thế</span>
           <span class="meta-val">${floor.geography}</span>
         </div>
-        <div class="floor-meta-item">
-          <span class="meta-lbl">Cư dân &amp; Mức sống</span>
+        <div class="floor-spec-row">
+          <span class="meta-lbl">Cư dân</span>
           <span class="meta-val">${floor.demographics}</span>
         </div>
-        <div class="floor-meta-item">
-          <span class="meta-lbl">Vai trò chiến lược</span>
+        <div class="floor-spec-row">
+          <span class="meta-lbl">Vai trò</span>
           <span class="meta-val">${floor.strategicRole}</span>
         </div>
       </div>
 
       <div class="floor-tabs" role="tablist" aria-label="Thông tin ${floor.name}">
-        <button type="button" role="tab" aria-selected="${activeTab === "culture"}" class="floor-tab${activeTab === "culture" ? " is-active" : ""}" data-ftab="culture">Kiến trúc &amp; Văn hóa</button>
-        <button type="button" role="tab" aria-selected="${activeTab === "environment"}" class="floor-tab${activeTab === "environment" ? " is-active" : ""}" data-ftab="environment">Môi trường &amp; Luật</button>
-        <button type="button" role="tab" aria-selected="${activeTab === "friction"}" class="floor-tab${activeTab === "friction" ? " is-active" : ""}" data-ftab="friction">Vấn đề &amp; Rạn nứt</button>
+        <button type="button" role="tab" aria-selected="${activeTab === "vibe"}" class="floor-tab${activeTab === "vibe" ? " is-active" : ""}" data-ftab="vibe">Không khí &amp; Luật</button>
+        <button type="button" role="tab" aria-selected="${activeTab === "friction"}" class="floor-tab${activeTab === "friction" ? " is-active" : ""}" data-ftab="friction">Vết nứt ngầm</button>
+        <a href="#sec-atlas" class="floor-atlas-jump">Điểm mốc trên Atlas ↓</a>
       </div>
 
       <div class="floor-tab-body">
-        ${tabMap[activeTab]}
+        ${bulletsHtml}
       </div>
     `;
 
@@ -162,16 +152,27 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
     }
   }
 
+  function getSectionScrollMetrics() {
+    const rect = section.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const scrollable = Math.max(1, rect.height - window.innerHeight);
+    return { rect, sectionTop, scrollable };
+  }
+
+  function scrollToFloorBand(idx, behavior) {
+    const { sectionTop, scrollable } = getSectionScrollMetrics();
+    const targetY = Math.round(sectionTop + ((idx + 0.5) / FLOORS.length) * scrollable);
+    window.scrollTo({ top: targetY, behavior });
+  }
+
   function playDoorsThenSwitch(idx, scrollIntoMilestone = true) {
     if (doorLock) return;
-    const sentinels = scrollTrack.querySelectorAll(".floor-sentinel");
-    const targetSentinel = sentinels[idx];
 
     if (REDUCE_MOTION || !doorsEl) {
       applyFloor(idx);
-      if (scrollIntoMilestone && targetSentinel) {
+      if (scrollIntoMilestone) {
         ignoreScrollUntil = Date.now() + 700;
-        targetSentinel.scrollIntoView({ behavior: "smooth", block: "center" });
+        scrollToFloorBand(idx, "smooth");
       }
       return;
     }
@@ -184,9 +185,9 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
     clearTimeout(doorTimer);
     doorTimer = setTimeout(() => {
       applyFloor(idx);
-      if (scrollIntoMilestone && targetSentinel) {
+      if (scrollIntoMilestone) {
         ignoreScrollUntil = Date.now() + 900;
-        targetSentinel.scrollIntoView({ behavior: "auto", block: "center" });
+        scrollToFloorBand(idx, "auto");
       }
       doorsEl.classList.remove("is-closing");
       doorsEl.classList.add("is-opening");
@@ -212,35 +213,26 @@ export function initFloors({ onFloorChange, onDoorTrigger } = {}) {
     });
   }
 
-  // Observe scroll milestones for natural descent (no forced door slam)
-  const io =
-    typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver(
-          (entries) => {
-            if (Date.now() < ignoreScrollUntil) return;
-            let best = null;
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              if (!best || entry.intersectionRatio > best.intersectionRatio) {
-                best = entry;
-              }
-            }
-            if (!best) return;
-            const idx = Number(best.target.dataset.floorSentinel);
-            if (!Number.isNaN(idx) && idx !== activeIdx) {
-              applyFloor(idx);
-            }
-          },
-          {
-            threshold: [0.35, 0.6],
-            rootMargin: "-15% 0px -15% 0px",
-          }
-        )
-      : null;
-
-  if (io) {
-    scrollTrack.querySelectorAll(".floor-sentinel").forEach((el) => io.observe(el));
+  // Strictly monotonic scroll progress tracking (AUR → MID → UND → ZRO → ETH)
+  let scrollRaf = 0;
+  function syncFloorFromScroll() {
+    scrollRaf = 0;
+    if (Date.now() < ignoreScrollUntil) return;
+    const { rect, scrollable } = getSectionScrollMetrics();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+    const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
+    const idx = Math.min(FLOORS.length - 1, Math.floor(progress * FLOORS.length));
+    if (idx !== activeIdx) {
+      applyFloor(idx);
+    }
   }
+  function scheduleFloorSync() {
+    if (!scrollRaf) {
+      scrollRaf = requestAnimationFrame(syncFloorFromScroll);
+    }
+  }
+  window.addEventListener("scroll", scheduleFloorSync, { passive: true });
+  window.addEventListener("resize", scheduleFloorSync, { passive: true });
 
   applyFloor(0, { emit: true });
 

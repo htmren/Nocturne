@@ -8,7 +8,7 @@
  *     4. Sparse midnight glass Rhodes / bell pentatonic melody routed through stereo ping-pong delay.
  * - Zero District crossfades cleanly to calm deep hollow wind (tiny whisper static).
  * - 00:00:00 anomaly ducks music + rain cleanly with subtle cinematic flatline & power-up swell.
- * - Optional drop-in ../assets/audio/rain_loop.mp3 still supported if user adds a real rain recording.
+ * - 100% Web Audio synthesized drizzle & ambient score (no external rain audio file required).
  */
 
 const CHORDS = [
@@ -31,7 +31,6 @@ export function createAudioEngine() {
   let glitchGain = null;
   let flatlineOsc = null;
   let rainNoiseBuffer = null;
-  let rainBufferSource = null;
 
   let padOscs = [];
   let subOsc = null;
@@ -45,7 +44,6 @@ export function createAudioEngine() {
   let anomalyPhase = "normal";
   let lastSplashAt = 0;
   let crackleTimer = 0;
-  let realRainLoaded = false;
 
   const MASTER_TARGET = 0.65;
   const CITY_TARGET = 0.55;
@@ -81,37 +79,6 @@ export function createAudioEngine() {
       }
     }
     return buffer;
-  }
-
-  function tryLoadRealRainFile() {
-    if (!ctx || realRainLoaded || typeof fetch !== "function") return;
-    fetch("../assets/audio/rain_loop.mp3")
-      .then((res) => (res.ok ? res.arrayBuffer() : null))
-      .then((arr) => (arr && ctx ? ctx.decodeAudioData(arr) : null))
-      .then((decoded) => {
-        if (!decoded || !ctx || !rainGain) return;
-        realRainLoaded = true;
-        if (rainBufferSource) {
-          try {
-            rainBufferSource.stop();
-          } catch {
-            // ignore
-          }
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = decoded;
-        src.loop = true;
-        const lpf = ctx.createBiquadFilter();
-        lpf.type = "lowpass";
-        lpf.frequency.value = 1200;
-        src.connect(lpf);
-        lpf.connect(rainGain);
-        src.start();
-        rainBufferSource = src;
-      })
-      .catch(() => {
-        // Optional file absent — gentle synthesized rain stays active.
-      });
   }
 
   function applyChord(idx, glideSec = 0.45) {
@@ -268,7 +235,6 @@ export function createAudioEngine() {
     rainHpf.connect(rainLpf);
     rainLpf.connect(rainGain);
     rainSrc.start();
-    rainBufferSource = rainSrc;
 
     // Warm Stereo Ambient Delay / Reverb Send Bus
     delaySend = ctx.createGain();
@@ -415,7 +381,6 @@ export function createAudioEngine() {
     staticSrc.start();
 
     initialized = true;
-    tryLoadRealRainFile();
     return true;
   }
 

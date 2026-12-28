@@ -22,8 +22,12 @@ Thay vì bắt người chơi tạo tài khoản trên máy chủ của tác gi�
 5. Mở ứng dụng web **Nocturne**, dán khóa vào mục cài đặt BYOK và chọn mã PIN để mã hóa lưu cục bộ trên trình duyệt của bạn.
 
 > **Mẹo chọn mô hình Gemini:**
-> - **`gemini-2.5-flash`:** Tốc độ phản hồi rất nhanh, tiết kiệm hạn mức miễn phí — lý tưởng cho nhịp sống đời thường và chơi dài.
-> - **`gemini-2.5-pro`:** Khả năng diễn xuất tâm lý và ghi nhớ tinh tế sâu hơn — phù hợp cho các cảnh đối thoại cao trào hoặc điều tra phức tạp.
+> - **`gemini-4-hydrogen` (mặc định):** Tốc độ phản hồi rất nhanh, tối ưu cho nhịp sống đời thường và chơi dài.
+> - **`gemini-helium`:** Cân bằng tốc độ và chiều sâu diễn xuất.
+> - **`gemini-4-neon` / `gemini-4-carbon`:** Khả năng diễn xuất tâm lý sâu và văn chương tối đa — phù hợp cho các cảnh đối thoại cao trào hoặc điều tra phức tạp.
+> - **`gemini-3.5-flash-lite`:** Siêu nhẹ, siêu tốc, tiết kiệm quota.
+>
+> *Lưu ý:* Ứng dụng tự động đồng bộ danh sách model thực tế mà API Key của bạn được phép gọi (hoặc bạn có thể bấm **"Kiểm tra Key & tải model"** trong Cài đặt). Nếu model mặc định không nằm trong quyền của Key, ứng dụng sẽ tự động chuyển sang model khả dụng gần nhất.
 
 > **Lưu ý an toàn:** Không bao giờ chia sẻ API Key cá nhân lên diễn đàn, ảnh chụp màn hình hoặc kho code công khai. Nếu lỡ để lộ, hãy vào lại Google AI Studio xóa khóa cũ và tạo khóa mới.
 

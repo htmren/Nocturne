@@ -116,11 +116,40 @@
         },
         "appearance_notes": {
           "type": "string",
-          "maxLength": 500
+          "maxLength": 1200
+        },
+        "identifying_marks": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Đặc điểm nhận dạng đặc biệt trên cơ thể; ghi trực tiếp lên mặt sau Thẻ ID khi dùng Neural Link Standard."
         },
         "personality_notes": {
           "type": "string",
-          "maxLength": 500
+          "maxLength": 800
+        },
+        "background_notes": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Xuất thân, gia đình và đời sống thường nhật ([PLAYER_CLAIMED])."
+        },
+        "custom_tech": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "limitation": {
+              "type": "string",
+              "maxLength": 400
+            }
+          },
+          "description": "Công nghệ/trang bị tự chế của MC kèm giới hạn thực tế (nếu bỏ trống limitation, GM tự áp giới hạn)."
         },
         "residence_district": {
           "type": "string",

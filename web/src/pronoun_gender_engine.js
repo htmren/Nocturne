@@ -95,12 +95,44 @@ export function buildIdentityLockBlock(mcProfile, relationships5d = {}, activeNp
       ? `- CẤM TUYỆT ĐỐI trượt về đại từ "cô" / "cô ấy" / "nàng" khi gọi hoặc miêu tả MC (phải dùng "${target}" hoặc tên riêng "${mcProfile?.name || "MC"}").`
       : `- Giữ nhất quán đại từ "${target}" (hoặc chuyển mượt sang "${intPref}" khi EC >= 3.0 nếu phù hợp).`;
 
+  const linkStatus = mcProfile?.neural_link_status || "Standard";
+  const isBioMarkOnCard = linkStatus === "Standard";
+  const extraMcLines = [];
+  if (mcProfile?.appearance_notes) {
+    extraMcLines.push(`- Ngoại hình chi tiết (PLAYER_CLAIMED): ${mcProfile.appearance_notes}`);
+  }
+  if (mcProfile?.identifying_marks) {
+    extraMcLines.push(
+      `- Đặc điểm nhận dạng trên cơ thể: ${mcProfile.identifying_marks} [${
+        isBioMarkOnCard
+          ? "ĐÃ GHI TRÊN MẶT SAU THẺ ID NSAT — cổng BDC/NSAT & nhân vật có thể tra ra"
+          : `KHÔNG GHI TRÊN THẺ ID do phân hạng Neural Link là ${linkStatus}`
+      }]`,
+    );
+  }
+  if (mcProfile?.personality_notes) {
+    extraMcLines.push(`- Tính cách & thói quen (PLAYER_CLAIMED): ${mcProfile.personality_notes}`);
+  }
+  if (mcProfile?.background_notes) {
+    extraMcLines.push(`- Xuất thân & đời sống (PLAYER_CLAIMED): ${mcProfile.background_notes}`);
+  }
+  if (mcProfile?.custom_tech?.name || mcProfile?.custom_tech?.description) {
+    const ct = mcProfile.custom_tech;
+    const lim = ct.limitation
+      ? ct.limitation
+      : "(Người chơi để trống → GM BẮT BUỘC tự áp giới hạn vật lý/cái giá thực tế chuẩn 2189 để giữ cân bằng)";
+    extraMcLines.push(
+      `- Công nghệ / Trang bị tự chế MC: ${ct.name || "Thiết bị tự chế"} — ${ct.description || "Không ghi rõ công dụng"} | Giới hạn: ${lim}`,
+    );
+  }
+
   return [
     "### ACTIVE_IDENTITY_LOCK (KHÓA CỨNG MỌI LƯỢT)",
     `- Tên MC: ${mcProfile?.name || "MC"} | Tuổi: ${age} (18+) | Giới tính: ${gender}${customLabel}`,
     `- Khí chất / Ngoại hình xã hội: ${mcProfile?.social_presentation || "Người chơi tự định nghĩa"}`,
+    ...extraMcLines,
     `- Xưng hô xã giao (T:0-2): "${pubPair}" | Gu thân mật (EC>=3): "${intPref}"`,
-    `- Neural Link: ${mcProfile?.neural_link_status || "Standard"}${mcProfile?.neural_link_status === "Unlinked" ? " (KHÔNG gửi tin thần kinh từ xa, neural_load = 'N/A (Unlinked)')" : ""}`,
+    `- Neural Link: ${linkStatus}${linkStatus === "Unlinked" ? " (KHÔNG gửi tin thần kinh từ xa, neural_load = 'N/A (Unlinked)')" : ""}`,
     forbidFemaleLine,
     `- ${trajectoryLines[gender] || trajectoryLines.NonBinary}`,
     ...(activeShiftNotes.length ? ["- Trạng thái pha nhân vật đang trong cảnh:", ...activeShiftNotes] : []),

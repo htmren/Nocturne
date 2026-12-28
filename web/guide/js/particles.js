@@ -17,6 +17,18 @@ const ANOMALY_END_MS = ANOMALY_START_MS + ANOMALY_DURATION_MS;
 const ANOMALY_FREEZE_MS = 550;
 const ANOMALY_RELEASE_MS = 2250;
 
+function getHardwareTier(w) {
+  const cores = (typeof navigator !== "undefined" && Number(navigator.hardwareConcurrency)) || 4;
+  const mem = (typeof navigator !== "undefined" && Number(navigator.deviceMemory)) || 0;
+  if (w < 520 || cores <= 2 || (mem > 0 && mem <= 2) || (cores <= 4 && mem > 0 && mem <= 4)) {
+    return { name: "low", targetTotal: 3200, shimmer: false };
+  }
+  if (cores < 8 || (mem > 0 && mem < 8)) {
+    return { name: "mid", targetTotal: 5500, shimmer: false };
+  }
+  return { name: "high", targetTotal: 8500, shimmer: true };
+}
+
 function formatSimClock(cycleMs) {
   if (cycleMs < ANOMALY_START_MS) {
     const sec = 50 + Math.floor(cycleMs / 1000);
@@ -42,10 +54,13 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     canvas.style.display = "none";
     if (clockTimeEl) clockTimeEl.textContent = "00:00:00";
     if (clockStateEl) clockStateEl.textContent = "SYNC PAUSED";
-    return () => {};
+    return { setPaused: () => {}, destroy: () => {} };
   }
 
   let rafId = 0;
+  let paused = false;
+  let lastFrameAt = 0;
+  let hwTier = getHardwareTier(window.innerWidth || 1280);
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -129,7 +144,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
 
   function buildLightCurtains(w, h) {
     const isMobile = w < 520;
-    const count = isMobile ? 10 : 16;
+    const count = isMobile ? 5 : 8;
     const palette = [
       "37, 99, 235",   // Deep Sapphire
       "0, 229, 255",   // Electric Cyan
@@ -146,12 +161,35 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
             : i % 2 === 0
               ? palette[0]
               : palette[1];
+      const cw = Math.ceil((isMobile ? 10 : 14) + Math.random() * (isMobile ? 18 : 28));
+      const ch = Math.ceil(h * (0.58 + Math.random() * 0.16));
+      const sprite = document.createElement("canvas");
+      sprite.width = cw;
+      sprite.height = ch;
+      const sg = sprite.getContext("2d");
+      if (sg) {
+        const vGrad = sg.createLinearGradient(0, 0, 0, ch);
+        vGrad.addColorStop(0, `rgba(${color}, 0)`);
+        vGrad.addColorStop(0.28, `rgba(${color}, 0.78)`);
+        vGrad.addColorStop(0.62, `rgba(${color}, 1)`);
+        vGrad.addColorStop(1, `rgba(${color}, 0)`);
+        sg.fillStyle = vGrad;
+        sg.fillRect(0, 0, cw, ch);
+
+        const hGrad = sg.createLinearGradient(0, 0, cw, 0);
+        hGrad.addColorStop(0, `rgba(${color}, 0)`);
+        hGrad.addColorStop(0.5, `rgba(${color}, 0.85)`);
+        hGrad.addColorStop(1, `rgba(${color}, 0)`);
+        sg.fillStyle = hGrad;
+        sg.fillRect(cw * 0.5 - 1.5, ch * 0.12, 3, ch * 0.66);
+      }
       return {
         x: w * (0.04 + frac * 0.92) + (Math.random() - 0.5) * (w * 0.05),
-        w: (isMobile ? 8 : 10) + Math.random() * (isMobile ? 16 : 28),
-        h: h * (0.58 + Math.random() * 0.16),
+        w: cw,
+        h: ch,
+        sprite,
         color,
-        alpha: 0.032 + Math.random() * 0.05,
+        alpha: 0.036 + Math.random() * 0.052,
         phase: Math.random() * Math.PI * 2,
         speed: 0.28 + Math.random() * 0.42,
         drift: 8 + Math.random() * 14,
@@ -171,23 +209,8 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
       const breathe = 0.72 + 0.28 * Math.sin(t * 1.4 + c.phase * 1.7);
       const a = c.alpha * breathe * dimMult;
       if (a < 0.004) continue;
-
-      const x0 = cx - c.w * 0.5;
-      const grad = ctx.createLinearGradient(0, 0, 0, c.h);
-      grad.addColorStop(0, `rgba(${c.color}, 0)`);
-      grad.addColorStop(0.28, `rgba(${c.color}, ${(a * 0.78).toFixed(4)})`);
-      grad.addColorStop(0.62, `rgba(${c.color}, ${a.toFixed(4)})`);
-      grad.addColorStop(1, `rgba(${c.color}, 0)`);
-
-      const horiz = ctx.createLinearGradient(x0, 0, x0 + c.w, 0);
-      horiz.addColorStop(0, `rgba(${c.color}, 0)`);
-      horiz.addColorStop(0.5, `rgba(${c.color}, ${(a * 0.85).toFixed(4)})`);
-      horiz.addColorStop(1, `rgba(${c.color}, 0)`);
-
-      ctx.fillStyle = grad;
-      ctx.fillRect(x0, 0, c.w, c.h);
-      ctx.fillStyle = horiz;
-      ctx.fillRect(cx - 1.5, c.h * 0.12, 3, c.h * 0.66);
+      ctx.globalAlpha = a;
+      ctx.drawImage(c.sprite, cx - c.w * 0.5, 0, c.w, c.h);
     }
     ctx.restore();
   }
@@ -319,7 +342,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     waterImpacts = [];
   }
 
-  function drawBokeh(now, isFrozen, isGlitching, isReleasing) {
+  function drawBokeh(now, isFrozen, isGlitching, isReleasing, dtScale = 1) {
     if (!bokehOrbs.length || !bokehSprites.length) return;
     const t = now * 0.0009;
     ctx.save();
@@ -328,8 +351,8 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     for (let i = 0; i < bokehOrbs.length; i += 1) {
       const orb = bokehOrbs[i];
       if (!isFrozen && !isGlitching) {
-        orb.x += orb.vx;
-        orb.y += orb.vy;
+        orb.x += orb.vx * dtScale;
+        orb.y += orb.vy * dtScale;
         if (orb.x < -orb.r) orb.x = width + orb.r;
         if (orb.x > width + orb.r) orb.x = -orb.r;
         if (orb.y < -orb.r) orb.y = height * 0.76;
@@ -1269,7 +1292,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     ctx.drawImage(useDark ? skylineDarkCanvas : skylineLitCanvas, 0, 0, width, skylineCanvasH);
 
     // 1B. Live Animated Prismatic Dispersion Shimmer across nearest crystal monolith facets
-    if (!useDark && monolithFacets.length) {
+    if (!useDark && hwTier.shimmer && monolithFacets.length) {
       const tShimmer = now * 0.00055;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
@@ -1341,30 +1364,27 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
 
     // 2. Canal horizon blends organically via underwater glow smudges & broken ripples (no hard horizontal seam line).
 
-    // 3A. Soft elliptical blurred underwater glow smudges under left/right perspective banks
-    for (let i = 0; i < reflections.length; i += 1) {
-      const r = reflections[i];
-      const color = isGlitching && i % 3 === 0 ? "255, 23, 68" : r.color;
-      const smudgeAlpha = (r.isHero ? 0.1 : 0.06) * dimMult;
-      if (smudgeAlpha < 0.008) continue;
+    // 3A. Soft elliptical blurred underwater glow smudges (reuses pre-rendered bokehSprites)
+    if (bokehSprites.length) {
+      for (let i = 0; i < reflections.length; i += 1) {
+        const r = reflections[i];
+        const smudgeAlpha = (r.isHero ? 0.1 : 0.06) * dimMult;
+        if (smudgeAlpha < 0.008) continue;
 
-      const gx = isGlitching ? (bands[i % bands.length]?.dx || 0) * 0.4 : 0;
-      const cx = r.x + gx;
-      const cy = r.baseY + r.depth * 0.35;
-      const radX = Math.max(24, r.w * 1.15);
+        const gx = isGlitching ? (bands[i % bands.length]?.dx || 0) * 0.4 : 0;
+        const cx = r.x + gx;
+        const cy = r.baseY + r.depth * 0.35;
+        const radX = Math.max(24, r.w * 1.15);
+        const spriteIdx = isGlitching && i % 3 === 0 ? 3 : r.color.startsWith("255") ? 3 : 1;
+        const sprite = bokehSprites[spriteIdx % bokehSprites.length];
 
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(1, 0.38);
-      const rg = ctx.createRadialGradient(0, 0, 2, 0, 0, radX);
-      rg.addColorStop(0, `rgba(${color}, ${smudgeAlpha.toFixed(3)})`);
-      rg.addColorStop(0.6, `rgba(${color}, ${(smudgeAlpha * 0.42).toFixed(3)})`);
-      rg.addColorStop(1, `rgba(${color}, 0)`);
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.arc(0, 0, radX, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, 0.38);
+        ctx.globalAlpha = smudgeAlpha;
+        ctx.drawImage(sprite, -radX, -radX, radX * 2, radX * 2);
+        ctx.restore();
+      }
     }
 
     // 3B. Subtle, broken, painterly horizontal ripple strokes (calm open center canal)
@@ -1374,7 +1394,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
       const normX = r.x / width;
       const centerDip = normX > 0.36 && normX < 0.64 ? 0.56 : 1;
       const color = isGlitching && i % 3 === 0 ? "255, 23, 68" : r.color;
-      for (let dy = 4; dy < r.depth; dy += 4.5) {
+      for (let dy = 4; dy < r.depth; dy += 7.5) {
         const y = r.baseY + dy;
         if (y > height) break;
         const vFade = 1 - dy / r.depth;
@@ -1703,7 +1723,8 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
       return { nx, ny, light: Math.max(0, Math.min(1, light)) };
     };
 
-    const targetTotal = isMobile ? 5400 : 16000;
+    hwTier = getHardwareTier(w);
+    const targetTotal = hwTier.targetTotal;
     const bodyTarget = Math.round(targetTotal * 0.94);
     const haloTarget = targetTotal - bodyTarget;
     const bandCount = 6;
@@ -1786,7 +1807,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
         ty,
         band,
         bucketIdx,
-        size,
+        size: size * 1.15,
         driftScale,
         spring: rim ? 0.072 + Math.random() * 0.025 : 0.052 + Math.random() * 0.03,
         repelScale: rim ? 0.8 + Math.random() * 0.35 : 0.95 + Math.random() * 0.5,
@@ -1813,7 +1834,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
           ty,
           band,
           bucketIdx: 4,
-          size: 0.55 + Math.random() * 0.35,
+          size: (0.55 + Math.random() * 0.35) * 1.15,
           driftScale: 0.72,
           spring: 0.045 + Math.random() * 0.024,
           repelScale: 1.15 + Math.random() * 0.35,
@@ -1833,7 +1854,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
       return;
     }
 
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     width = w;
     height = h;
     canvas.width = Math.floor(w * dpr);
@@ -1902,14 +1923,22 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
   let lastGlitchStep = 0;
 
   function frame(now) {
-    if (!inView || document.hidden) {
+    if (paused || !inView || document.hidden) {
       rafId = 0;
+      lastFrameAt = 0;
       return;
     }
     if (!ready) {
       rafId = requestAnimationFrame(frame);
       return;
     }
+    if (lastFrameAt && now - lastFrameAt < 15.5) {
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    const dtMs = lastFrameAt ? Math.min(34, Math.max(8, now - lastFrameAt)) : 16.667;
+    lastFrameAt = now;
+    const dtScale = dtMs / 16.667;
 
     const cycleMs = (now - cycleStartAt) % CYCLE_MS;
     const clockStr = formatSimClock(cycleMs);
@@ -1994,7 +2023,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     ctx.clearRect(0, 0, width, height);
 
     // Layer 0: Clean optical bokeh + Vertical Light Curtains (blacks out at 00:00:00!)
-    drawBokeh(now, isFrozen, isGlitching, isReleasing);
+    drawBokeh(now, isFrozen, isGlitching, isReleasing, dtScale);
     drawLightCurtains(now, isFrozen, isGlitching);
 
     // Layer A: Obsidian Crystal Glass Monoliths + live prism shimmer & water reflections
@@ -2015,8 +2044,8 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
 
       if (!isAnomaly) {
         const prevY = d.y;
-        d.y += d.speed;
-        d.x -= d.speed * 0.14;
+        d.y += d.speed * dtScale;
+        d.x -= d.speed * 0.14 * dtScale;
         const wStart = waterStartY || Math.round(height * 0.68);
         if (
           prevY < wStart &&
@@ -2074,10 +2103,11 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
           }
         }
 
-        p.vx = (p.vx + fx) * 0.78;
-        p.vy = (p.vy + fy) * 0.78;
-        p.x += p.vx;
-        p.y += p.vy;
+        const damp = Math.pow(0.78, dtScale);
+        p.vx = (p.vx + fx * dtScale) * damp;
+        p.vy = (p.vy + fy * dtScale) * damp;
+        p.x += p.vx * dtScale;
+        p.y += p.vy * dtScale;
       }
     }
 
@@ -2151,7 +2181,8 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
   }
 
   function start() {
-    if (!rafId && inView && !document.hidden) {
+    if (!paused && !rafId && inView && !document.hidden) {
+      lastFrameAt = 0;
       rafId = requestAnimationFrame(frame);
     }
   }
@@ -2161,6 +2192,7 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    lastFrameAt = 0;
   }
 
   function onPointerMove(e) {
@@ -2238,11 +2270,16 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
   const readyPromise = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
 
   Promise.all([loadSyne, readyPromise]).then(() => {
+    if (paused) {
+      if (fallbackTitleEl) fallbackTitleEl.classList.add("is-visible");
+      canvas.style.display = "none";
+      return;
+    }
     rebuild();
     start();
   });
 
-  return () => {
+  const destroy = () => {
     stop();
     clearTimeout(resizeTimer);
     if (resizeObs) resizeObs.disconnect();
@@ -2253,6 +2290,23 @@ export function initHeroParticles(canvas, fallbackTitleEl, clockEls = {}, audioC
     host.removeEventListener("pointerleave", onPointerLeave);
     host.removeEventListener("touchmove", onTouchMove);
     host.removeEventListener("touchend", onPointerLeave);
+  };
+
+  return {
+    setPaused(nextPaused) {
+      paused = Boolean(nextPaused);
+      if (paused) {
+        stop();
+        canvas.style.display = "none";
+        if (fallbackTitleEl) fallbackTitleEl.classList.add("is-visible");
+      } else {
+        canvas.style.display = "";
+        if (fallbackTitleEl) fallbackTitleEl.classList.remove("is-visible");
+        if (!ready) rebuild();
+        start();
+      }
+    },
+    destroy,
   };
 }
 
@@ -2265,6 +2319,7 @@ export function initAmbientDust(canvas) {
   if (!ctx) return { setTheme: () => {}, destroy: () => {} };
 
   let rafId = 0;
+  let lastTickAt = 0;
   let w = 0;
   let h = 0;
   let motes = [];
@@ -2286,7 +2341,7 @@ export function initAmbientDust(canvas) {
     if (cw < 10 || ch < 10) return;
     w = cw;
     h = ch;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2307,11 +2362,19 @@ export function initAmbientDust(canvas) {
   function tick(now) {
     if (document.hidden || mode === "off") {
       rafId = 0;
+      lastTickAt = 0;
       return;
     }
+    if (lastTickAt && now - lastTickAt < 21.5) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+    const dtMs = lastTickAt ? Math.min(48, Math.max(10, now - lastTickAt)) : 16.667;
+    lastTickAt = now;
+    const dtScale = dtMs / 16.667;
     ctx.clearRect(0, 0, w, h);
     const t = now * 0.001;
-    const speedMult = mode === "fast" ? 1.85 : mode === "ether" ? 0.8 : 0.65;
+    const speedMult = (mode === "fast" ? 1.85 : mode === "ether" ? 0.8 : 0.65) * dtScale;
 
     for (const m of motes) {
       m.y -= m.vy * speedMult;

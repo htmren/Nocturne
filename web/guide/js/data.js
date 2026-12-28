@@ -15,24 +15,20 @@ export const FLOORS = [
     dustMode: "calm",
     tag: "Đỉnh tháp vô trùng Bắc Lĩnh",
     image: "../assets/images/districts/aurelia.webp",
-    tagline: "Pháo đài cẩm thạch và kính trắng lơ lửng trên biển mây nhân tạo — nơi quyền lực giữ sự tĩnh lặng tuyệt đối.",
-    geography: "Tọa lạc trên dãy đỉnh núi đá Bắc Lĩnh (+1.000–2.500m), vây quanh bởi biển mây nhân tạo và các trụ khiên khí quyển; tách biệt khỏi phần còn lại bởi vách núi dựng đứng và một tuyến thang máy cao tốc duy nhất.",
-    demographics: "Giới tài phiệt tập đoàn, quan chức cấp cao NCC/FCO, học giả chiến lược · Mức sống thượng đỉnh (3.500+ Cr/tuần).",
-    strategicRole: "Đầu não chính trị, tài chính và điều phối hệ thống khiên khí quyển toàn đặc khu Nocturne.",
+    tagline: "Pháo đài cẩm thạch trên biển mây — nơi quyền lực giữ sự tĩnh lặng tuyệt đối.",
+    geography: "Đỉnh Bắc Lĩnh · Biển mây & 1 tuyến thang máy duy nhất",
+    demographics: "Tài phiệt, NCC/FCO · 3.500+ Cr/tuần",
+    strategicRole: "Đầu não chính trị & khiên khí quyển toàn đặc khu",
     highContrastScrim: true,
     tabs: {
-      culture: {
-        body: "Kiến trúc tối giản bằng đá cẩm thạch trắng, kính phản quang lạnh và ánh vàng champagne giả lập hoàng hôn bật đúng 17:30 mỗi ngày. Văn hóa giao tiếp kín kẽ, trọng nghi thức, ưa trà hữu cơ thủ công và những buổi hòa nhạc học viện khép kín.",
-        note: "Các điểm mốc chi tiết của Aurelia (AUR-01..AUR-08) được đánh dấu trên Bản đồ Hidden Atlas ở Màn 03.",
-      },
-      environment: {
-        body: "Không khí được lọc khô tuyệt đối, thoang thoảng mùi hoa tổng hợp pha ozone và gần như không có tiếng ồn đường phố. Giám sát sinh trắc học ở mức tối đa: cấm tuyệt đối Modified Link; khách thông hành tạm phải rời đi trước 23:00.",
-        note: "Tuyến tiếp cận chính duy nhất từ Midtown chạy dưới 2 phút bằng thang máy cao tốc Bắc–Trung.",
-      },
-      friction: {
-        body: "Sự xa hoa vô trùng che giấu khoảng cách giàu–nghèo ngày càng gay gắt với tầng đáy bên dưới. Trong nội bộ giới cầm quyền cũng âm thầm lộ rạn nứt giữa cơ quan hành chính NSAT và các tập đoàn lớn về quyền kiểm soát dữ liệu và an ninh đêm.",
-        note: "Nhật ký bảo trì vùng rìa đôi khi ghi nhận những chuyến cáp đêm muộn không kèm báo cáo công khai.",
-      },
+      vibe: [
+        "Hoàng hôn giả lập bật đúng 17:30; kiến trúc cẩm thạch trắng, không khí lọc khô, trọng nghi thức.",
+        "Cấm tuyệt đối Modified Link; khách thông hành tạm phải rời đi trước 23:00.",
+      ],
+      friction: [
+        "Xa hoa vô trùng khoét sâu rạn nứt với tầng đáy; nội bộ NSAT và các tập đoàn ngầm tranh quyền dữ liệu.",
+        "Nhật ký vùng rìa đôi khi ghi nhận những chuyến cáp đêm không kèm báo cáo công khai.",
+      ],
     },
   },
   {
@@ -46,23 +42,19 @@ export const FLOORS = [
     dustMode: "fast",
     tag: "Trung tâm Vịnh Grand Harbor",
     image: "../assets/images/districts/midtown.webp",
-    tagline: "Trái tim hành chính và vịnh cảng mưa rực sáng 24/24 — giao điểm giữa trật tự công nghệ và nhịp sống đô thị hối hả.",
-    geography: "Trải dài quanh lòng vịnh biển Grand Harbor (+250–1.000m), tựa lưng vào sườn núi dẫn lên Aurelia phía Bắc, phía dưới là kết cấu cầu cảng nối thẳng xuống tầng ngầm Underline và bên kia mặt nước nhìn sang mũi Zero District.",
-    demographics: "Công chức, điều tra viên BDC, bác sĩ, sinh viên kỹ thuật và dân lao động tri thức · Mức sống trung lưu (850–1.400 Cr/tuần).",
-    strategicRole: "Trục giao thông Metro Link, nơi đặt trụ sở hành chính BDC, bệnh viện thần kinh trung tâm và kho lưu trữ giấy tờ của cả thành phố.",
+    tagline: "Trái tim hành chính và vịnh cảng mưa sáng 24/24 — nhịp sống nhanh, thực dụng.",
+    geography: "Quanh vịnh Grand Harbor · Nối giữa Aurelia và tầng ngầm",
+    demographics: "Công chức, BDC, bác sĩ, sinh viên · 850–1.400 Cr/tuần",
+    strategicRole: "Trục Metro Link, trụ sở BDC, Viện Hale & kho lưu trữ giấy",
     tabs: {
-      culture: {
-        body: "Tháp kính bê tông ướt mưa xen lẫn tuyến tàu điện trên cao, bảng tin neon xanh cô-ban – hồng – ngọc y tế. Văn hóa thực dụng, nhanh gọn: cà phê tổng hợp pha giấy hồ sơ, thói quen thuê buồng nghe băng analog cách âm để xả tải đầu óc sau giờ làm.",
-        note: "Các điểm chiến lược Midtown (MID-01..MID-10) đã được đưa lên Bản đồ Hidden Atlas ở Màn 03.",
-      },
-      environment: {
-        body: "Sương muối ẩm từ vịnh phủ dày lúc 05:30 sáng và đêm muộn, hòa với tiếng tàu Metro Link lướt qua màn mưa. Giám sát cao ở khu hành chính và ga trung tâm; chốt cầu vượt sang Underline siết kiểm tra hành lý gắt từ 21:00 đến 05:00.",
-        note: "Buồng quang học công cộng giúp cả cư dân không cấy chip vẫn bước vào lớp số The Ether.",
-      },
-      friction: {
-        body: "Áp lực đồng bộ hóa thời gian và chỉ số Neural Load đè nặng lên tầng lớp trung lưu phải tăng ca triền miên. Thời gian gần đây, một số cư dân khu Đông than mất ngủ nhẹ và thoáng quên lý do mình rời nhà vào buổi khuya.",
-        note: "Dân làm đêm rỉ tai rằng dữ liệu số dễ sửa hơn sổ giấy cũ ở kho lưu trữ.",
-      },
+      vibe: [
+        "Sương muối vịnh phủ dày lúc 05:30 và đêm muộn; tháp kính neon xanh–hồng, buồng băng analog xả tải.",
+        "Giám sát cao tại khu hành chính; chốt cầu sang Underline soi hành lý gắt từ 21:00–05:00.",
+      ],
+      friction: [
+        "Áp lực tăng ca và chỉ số Neural Load đè nặng; vài cư dân khu Đông gần đây mất ngủ và hay quên vặt.",
+        "Dân làm đêm rỉ tai rằng dữ liệu số dễ sửa hơn những trang sổ giấy cũ ở kho lưu trữ.",
+      ],
     },
   },
   {
@@ -76,23 +68,19 @@ export const FLOORS = [
     dustMode: "fast",
     tag: "Tầng ngầm B-12 dưới móng cầu",
     image: "../assets/images/districts/underline.webp",
-    tagline: "Mê cung bê tông ẩm ướt và hẻm neon cam–xanh dưới gầm vịnh — nơi tồn tại mọi thứ thành phố tầng trên không muốn nhận.",
-    geography: "Nằm chìm dưới hệ thống móng cầu cảng và hầm biển Midtown (0–250m tính từ mực nước ngầm), bị bao bọc bởi đường ống công nghiệp, bến hàng xuyên vịnh và các hành lang bảo trì thông sang rìa Zero District.",
-    demographics: "Kỹ thuật viên tự do, thợ cơ khí, tiểu thương chợ đen, người không sinh trắc và dân nhập cư · Mức sống thấp–tự xoay xở (250–500 Cr/tuần).",
-    strategicRole: "Mạch máu logistics ngầm, trung tâm tái chế phần cứng ngoài luồng, sửa chữa chip lậu và trao đổi thông tin ngoài tầm quét.",
+    tagline: "Mê cung hẻm đêm ẩm ướt dưới móng cầu — nơi tồn tại mọi thứ tầng trên chối bỏ.",
+    geography: "Dưới móng cầu cảng Midtown · Hầm biển & đường ống công nghiệp",
+    demographics: "Thợ cơ khí, chợ đen, dân không sinh trắc · 250–500 Cr/tuần",
+    strategicRole: "Logistics ngầm, tái chế phần cứng, sửa chip & trao đổi tin ngoài sóng",
     tabs: {
-      culture: {
-        body: "Kiến trúc chắp vá từ container xếp chồng, mái tôn đọng hơi nước và dây điện lộ thiên nhuộm ánh cam natri. Cộng đồng đa văn hóa, sòng phẳng kiểu đường phố: giao dịch tiền mặt, sửa đồng hồ cơ, ăn mì nóng lúc 02:00 sáng và nghe nhạc analog rè.",
-        note: "Chợ linh kiện, hẻm mì và các xưởng ngầm (UND-02..UND-07) nằm ở Màn 03 — Bản đồ Hidden Atlas.",
-      },
-      environment: {
-        body: "Mưa ngưng tụ nhỏ giọt quanh năm, mùi thiếc hàn và dầu máy hòa nước dùng nóng, kèm tiếng rè điện áp thấp. Không có giới nghiêm hành chính nhưng giám sát rất lỏng lẻo, nhiều điểm chết sóng và rủi ro va chạm đường phố ban đêm.",
-        note: "Hoạt động đông đặc nhất từ 20:00 đến 03:00 sáng khi hàng xuyên vịnh cập bến.",
-      },
-      friction: {
-        body: "Cư dân tầng đáy thường xuyên chịu cảnh mất điện cục bộ, thiếu tiếp cận y tế chính thống và bị siết kiểm soát mỗi khi tầng trên căng thẳng. Nhiều ca ù tai hay mất đoạn ký ức ngắn bị bỏ sót ngoài mọi bản thống kê sạch của Midtown.",
-        note: "Những cuộn băng cũ ở tầng đáy thỉnh thoảng phát ra tiếng rít 404Hz mỗi khi gió lạnh tràn về.",
-      },
+      vibe: [
+        "Container xếp chồng ánh cam natri, mưa đọng quanh năm, mùi thiếc hàn lẫn mì nóng 02:00 sáng.",
+        "Không giới nghiêm nhưng nhiều điểm chết sóng; giao dịch tiền mặt, đông nhất từ 20:00–03:00.",
+      ],
+      friction: [
+        "Mất điện cục bộ, thiếu y tế chính thống và thường bị siết kiểm soát mỗi khi tầng trên căng thẳng.",
+        "Nhiều ca ù tai, mất đoạn nhớ ngắn bị bỏ sót ngoài thống kê; băng cũ thi thoảng rít tần số 404Hz.",
+      ],
     },
   },
   {
@@ -106,24 +94,20 @@ export const FLOORS = [
     dustMode: "off",
     tag: "Vành đai tàn tích 2179",
     image: "../assets/images/districts/zero_district.webp",
-    tagline: "Mũi đất bỏ hoang chìm trong màn đêm thật — không ánh neon nhân tạo, ngoài vùng phủ sóng EVE, chỉ còn gió biển và cỏ lân tinh.",
-    geography: "Nằm trên bán đảo Tây Nam và dải đảo đá ngoài khơi (0–250m), bị cô lập khỏi Midtown bởi mặt vịnh và hàng rào thép ngoại vi; phía trên vách núi xa xa có thể thấy đường cáp bảo trì chạy xuống từ Aurelia.",
-    demographics: "Hầu như không có cư dân thường trú; chỉ lác đác người thu hái thực vật vùng đệm, thợ nhặt phế liệu và nhóm tuần tra · Sinh hoạt tự túc bằng tiền mặt (xuồng rìa vịnh 80–150 Cr).",
-    strategicRole: "Vùng cách ly lịch sử sau vụ sập tháp 2179, nguồn cung thảo mộc hiếm hợp pháp và là điểm mù hoàn toàn ngoài mọi hệ thống nghe lén.",
+    tagline: "Mũi đất hoang chìm trong màn đêm thật — tắt hẳn neon, ngoài vùng phủ sóng EVE.",
+    geography: "Bán đảo Tây Nam & đảo đá · Cô lập qua mặt vịnh và rào thép",
+    demographics: "Không cư dân thường trú · Thu hái thảo mộc & tuần tra · Tiền mặt",
+    strategicRole: "Vùng cách ly từ sự cố 2179 và điểm mù tuyệt đối ngoài mọi nghe lén",
     isZeroZone: true,
     tabs: {
-      culture: {
-        body: "Những khối bê tông sụp đổ, tháp sắt gỉ sét và ngọn hải đăng tắt đèn giữa bầu trời sao thật chưa từng qua bộ lọc. Người qua lại vùng đệm quen dùng đèn pin cầm tay, la bàn cơ học và giấy mực thay cho thiết bị kết nối.",
-        note: "Rào chắn ngoại vi, bến tàu gió và hải đăng (ZRO-02..ZRO-07) hiển thị trên Bản đồ Màn 03.",
-      },
-      environment: {
-        body: "Gió biển mặn, mùi đất ẩm và tiếng kim loại rít trong đêm. Hoàn toàn mất sóng Neural Link; vùng đệm hợp pháp mở 06:00–20:00, trong khi phía bên trong rào thép có drone tuần tra quét nhiệt định kỳ mỗi 40 phút.",
-        note: "Bầu không khí tĩnh lặng tuyệt đối — không còn âm thanh điện tử hay ánh đèn quảng cáo.",
-      },
-      friction: {
-        body: "Nguyên nhân thực sự quanh vùng cấm 2179 vẫn bị giới hạn tiếp cận trên mọi tài liệu công khai. Người làm nghề vùng rìa lo ngại khi thảm cỏ phát quang tím bạc đang dần lan ra ngoài hàng rào thép.",
-        note: "Một vài đêm rạng sáng, cảm biến hàng rào ngoại vi ngưng quét đúng 90 giây ngoài lịch bảo trì.",
-      },
+      vibe: [
+        "Bê tông đổ nát, hải đăng tắt đèn dưới bầu trời sao thật; người qua lại dùng la bàn cơ và sổ giấy.",
+        "Mất sóng Neural Link hoàn toàn; vùng đệm mở 06:00–20:00, bên trong rào có drone quét nhiệt mỗi 40 phút.",
+      ],
+      friction: [
+        "Hồ sơ thật về vùng cấm 2179 vẫn bị giới hạn; thảm cỏ phát quang tím bạc đang lan dần ra ngoài rào.",
+        "Vài đêm rạng sáng, cảm biến ngoại vi tự ngưng quét đúng 90 giây ngoài lịch bảo trì.",
+      ],
     },
   },
   {
@@ -137,24 +121,20 @@ export const FLOORS = [
     dustMode: "ether",
     tag: "Đại dương ý thức số",
     image: "../assets/images/districts/the_ether.webp",
-    tagline: "Tầng không gian phi vật lý chồng lấp lên Nocturne — nơi con người làm việc từ xa và các bản thể ECHO cư trú không trọng lực.",
-    geography: "Không có ranh giới địa lý trên mặt đất: phủ khắp không phận số bên trên Aurelia, Midtown và phần lớn Underline, nhưng hoàn toàn đứt gãy ở vùng chết sóng Zero District và các hầm sâu tầng đáy.",
-    demographics: "Công dân có Neural Link, kỹ sư dữ liệu, khách thuê buồng quang học và cộng đồng ECHO · Mức phí tiếp cận linh hoạt (buồng MID-10: 15 Cr/15p, đảo riêng 40 Cr/giờ).",
-    strategicRole: "Hạ tầng giao tiếp, kho sao lưu ký ức – hồ sơ hành chính, văn phòng xác minh ECHO và trung tâm vận hành mạng xã hội toàn thành phố.",
+    tagline: "Không gian phi vật lý chồng lấp thành phố — nơi con người và ECHO gặp nhau không trọng lực.",
+    geography: "Phủ không phận số toàn đô thị · Đứt gãy hoàn toàn tại Zero District",
+    demographics: "Người có Link, kỹ sư dữ liệu, ECHO · Buồng MID-10 từ 15 Cr/15p",
+    strategicRole: "Hạ tầng giao tiếp, sao lưu ký ức – hồ sơ & văn phòng xác minh ECHO",
     isEther: true,
     tabs: {
-      culture: {
-        body: "Kiến trúc hình học lơ lửng không trọng lực ánh tử ngoại – aqua – hồng holo và bụi quang học bạc. Mọi sinh hoạt từ họp hành, giao dịch đến hẹn hò thư giãn đều diễn ra qua đảo ảo riêng với âm thanh vọng số trong trẻo.",
-        note: "Các nút giao thức chính (ETH-03..ETH-06) được đánh dấu quanh cụm Tây Bắc trên Bản đồ Màn 03.",
-      },
-      environment: {
-        body: "Không gió, không nhiệt độ vật lý, mọi chuyển động đều do giao thức lõi điều phối. Giám sát lõi EVE gần như tuyệt đối; toàn hệ thống bảo trì quét lỗi định kỳ từ 03:00 đến 03:15 mỗi ngày.",
-        note: "Người không cấy chip (Unlinked) vẫn vào được hợp pháp thông qua buồng quang học công cộng MID-10.",
-      },
-      friction: {
-        body: "Sự phân tầng giữa dữ liệu công khai và các nút chợ xám khiến niềm tin vào độ toàn vẹn của lưu trữ số dần rạn nứt. Gần đây, một số ECHO dân sự xuất hiện độ trễ nửa giây bất thường khi đối diện câu hỏi ngoài kịch bản.",
-        note: "Các mảnh dữ liệu kẹt ở mốc 00:00:00 thỉnh thoảng trôi dạt ở vùng chợ dữ liệu xám.",
-      },
+      vibe: [
+        "Kiến trúc hình học lơ lửng ánh tím–cyan, không gió hay nhiệt độ; họp hành và giải trí qua đảo ảo.",
+        "Giám sát lõi EVE gần như tuyệt đối; bảo trì quét lỗi 03:00–03:15 hằng ngày; Unlinked vào qua MID-10.",
+      ],
+      friction: [
+        "Ranh giới giữa kho công khai và chợ dữ liệu xám khiến niềm tin vào lưu trữ số ngày càng rạn nứt.",
+        "Một số ECHO dân sự gần đây khựng nửa giây bất thường; mảnh dữ liệu kẹt 00:00:00 thỉnh thoảng trôi dạt.",
+      ],
     },
   },
 ];

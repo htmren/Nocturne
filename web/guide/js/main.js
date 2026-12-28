@@ -57,9 +57,19 @@ document.addEventListener("DOMContentLoaded", () => {
   if (heroAudioBtn) heroAudioBtn.addEventListener("click", handleAudioToggle);
   if (railAudioBtn) railAudioBtn.addEventListener("click", handleAudioToggle);
 
-  // 1. Atmosphere & Hero Particles (with 18s Simulated Clock + Audio Hooks)
+  // 1. Atmosphere & Hero Particles (with 18s Simulated Clock + Audio Hooks + Lite Mode)
+  const LITE_STORAGE_KEY = "nocturne_guide_lite_v1";
+  let liteMode = false;
+  try {
+    liteMode = localStorage.getItem(LITE_STORAGE_KEY) === "1";
+  } catch {
+    liteMode = false;
+  }
+  const heroLiteBtn = document.getElementById("hero-lite-btn");
+  const railLiteBtn = document.getElementById("rail-lite-btn");
+
   const dustCtrl = initAmbientDust(document.getElementById("ambient-dust"));
-  initHeroParticles(
+  const heroCtrl = initHeroParticles(
     document.getElementById("hero-particles"),
     document.getElementById("hero-fallback-title"),
     {
@@ -74,6 +84,31 @@ document.addEventListener("DOMContentLoaded", () => {
       onAnomalyPhase: (phase) => audio.setAnomalyPhase(phase),
     }
   );
+
+  function applyLiteMode(on, { persist = false } = {}) {
+    liteMode = Boolean(on);
+    document.body.classList.toggle("lite-mode", liteMode);
+    if (heroCtrl && typeof heroCtrl.setPaused === "function") {
+      heroCtrl.setPaused(liteMode);
+    }
+    [heroLiteBtn, railLiteBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", liteMode ? "true" : "false");
+      btn.classList.toggle("is-lite", liteMode);
+      const label = btn.querySelector(".lite-label");
+      if (label) label.textContent = liteMode ? "Chế độ nhẹ: Bật" : "Chế độ nhẹ";
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(LITE_STORAGE_KEY, liteMode ? "1" : "0");
+      } catch {
+        // ignore storage quota / privacy mode errors
+      }
+    }
+    syncRailZeroState();
+  }
+  if (heroLiteBtn) heroLiteBtn.addEventListener("click", () => applyLiteMode(!liteMode, { persist: true }));
+  if (railLiteBtn) railLiteBtn.addEventListener("click", () => applyLiteMode(!liteMode, { persist: true }));
 
   const railEl = document.getElementById("guide-rail");
   const railOpenBtn = document.getElementById("rail-open-btn");
@@ -124,7 +159,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     audio.setZeroZone(isZero);
     if (dustCtrl && typeof dustCtrl.setTheme === "function") {
-      if (isZero) {
+      if (liteMode || isZero) {
         dustCtrl.setTheme({ mode: "off" });
       } else if (currentFloor && activeSectionId === "sec-floors") {
         dustCtrl.setTheme({
@@ -251,6 +286,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 10. Smooth Staggered Scroll Reveals across Screens 2–8
   initScrollReveals();
+
+  // Apply persisted Lite Mode state on initial boot
+  applyLiteMode(liteMode);
 });
 
 function initScrollReveals() {

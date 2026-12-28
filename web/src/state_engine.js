@@ -75,6 +75,186 @@ export const DISTRICT_START_CREDITS = {
   "The Ether": 900,
 };
 
+export const PHYSICAL_DISTRICTS = ["Aurelia", "Midtown", "Underline", "Zero District"];
+
+export const DISTRICT_CLIMATE = {
+  Aurelia: {
+    baseRain: 0.15,
+    dryLabel: "Trời quang tầng cao",
+    rainLabel: "Mưa mảnh ánh bạc",
+  },
+  Midtown: {
+    baseRain: 0.55,
+    dryLabel: "Đêm quang ven vịnh",
+    rainLabel: "Mưa đêm neon",
+  },
+  Underline: {
+    baseRain: 0.65,
+    dryLabel: "Hơi ấm tầng ngầm",
+    rainLabel: "Mưa axit rỉ nhẹ",
+  },
+  "Zero District": {
+    baseRain: 0.40,
+    dryLabel: "Tro bụi tĩnh lặng",
+    rainLabel: "Mưa bụi lạnh",
+  },
+};
+
+export const SEASON_RAIN_MOD = {
+  spring: 0.05,
+  summer: 0.15,
+  autumn: 0.0,
+  winter: -0.10,
+};
+
+const BASE_DATE_UTC = Date.UTC(2189, 2, 2); // Monday, 02/03/2189 (week 1, day 1)
+const DAY_MS = 86400000;
+const WEEKDAYS_FULL = ["Chủ Nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+const WEEKDAYS_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+export function getGameCalendar(ws, dayOffset = 0) {
+  const week = Math.max(1, Number(ws?.week) || 1);
+  const day = Math.max(1, Number(ws?.day) || 1);
+  const totalDays = (week - 1) * 7 + (day - 1) + Math.floor(Number(dayOffset) || 0);
+  const dt = new Date(BASE_DATE_UTC + totalDays * DAY_MS);
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const yyyy = dt.getUTCFullYear();
+  const dow = dt.getUTCDay();
+  const month = dt.getUTCMonth() + 1;
+
+  let seasonId = "winter";
+  let seasonLabel = "Mùa Đông";
+  if (month >= 3 && month <= 5) {
+    seasonId = "spring";
+    seasonLabel = "Mùa Xuân";
+  } else if (month >= 6 && month <= 8) {
+    seasonId = "summer";
+    seasonLabel = "Mùa Hạ";
+  } else if (month >= 9 && month <= 11) {
+    seasonId = "autumn";
+    seasonLabel = "Mùa Thu";
+  }
+
+  return {
+    dateStr: `${dd}/${mm}/${yyyy}`,
+    weekdayFull: WEEKDAYS_FULL[dow],
+    weekdayShort: WEEKDAYS_SHORT[dow],
+    month,
+    seasonId,
+    seasonLabel,
+  };
+}
+
+export function formatGameDate(ws, { shortWeekday = true, includeTime = true, dayOffset = 0 } = {}) {
+  const cal = getGameCalendar(ws, dayOffset);
+  const wk = shortWeekday ? cal.weekdayShort : cal.weekdayFull;
+  const datePart = `${wk}, ${cal.dateStr}`;
+  if (!includeTime) return datePart;
+  const timeStr = ws?.time_24h || "19:30";
+  return `${datePart} · ${timeStr}`;
+}
+
+export function normalizeDistrictName(raw) {
+  const key = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!key) return null;
+  if (key === "aurelia") return "Aurelia";
+  if (key === "midtown") return "Midtown";
+  if (key === "underline" || key === "the underline") return "Underline";
+  if (key === "zero district" || key === "zero") return "Zero District";
+  if (key === "the ether" || key === "ether") return "The Ether";
+  return null;
+}
+
+export function inferDistrictFromLocationId(locId) {
+  const upper = String(locId || "").trim().toUpperCase();
+  const m = upper.match(/^(?:SUB-)?(AUR|MID|UND|ZRO|ETH)-\d{2}$/);
+  if (!m) return null;
+  const prefixMap = {
+    AUR: "Aurelia",
+    MID: "Midtown",
+    UND: "Underline",
+    ZRO: "Zero District",
+    ETH: "The Ether",
+  };
+  return prefixMap[m[1]] || null;
+}
+
+export function normalizeWeatherMode(raw) {
+  const val = String(raw || "").trim().toLowerCase();
+  if (!val) return null;
+  if (/(rain|storm|acid_rain|acid rain|wet|drizzle|mưa|bão)/.test(val)) return "rain";
+  if (/(dry|clear|sunny|calm|khô|tạnh|quang)/.test(val)) return "dry";
+  return null;
+}
+
+export function rollDistrictWeather(district, seasonId, rng = Math.random) {
+  const cfg = DISTRICT_CLIMATE[district];
+  if (!cfg) return "dry";
+  const mod = SEASON_RAIN_MOD[seasonId] ?? 0;
+  const prob = clamp(cfg.baseRain + mod, 0.08, 0.88);
+  return rng() < prob ? "rain" : "dry";
+}
+
+export function rollAllDistrictWeather(seasonId, rng = Math.random) {
+  const out = {};
+  for (const d of PHYSICAL_DISTRICTS) {
+    out[d] = rollDistrictWeather(d, seasonId, rng);
+  }
+  return out;
+}
+
+export function ensureWeatherState(ws) {
+  if (!ws || typeof ws !== "object") return ws;
+  const todayCal = getGameCalendar(ws, 0);
+  const tomorrowCal = getGameCalendar(ws, 1);
+
+  if (!ws.weather || typeof ws.weather !== "object" || Array.isArray(ws.weather)) {
+    ws.weather = rollAllDistrictWeather(todayCal.seasonId);
+  } else {
+    for (const d of PHYSICAL_DISTRICTS) {
+      if (ws.weather[d] !== "dry" && ws.weather[d] !== "rain") {
+        ws.weather[d] = rollDistrictWeather(d, todayCal.seasonId);
+      }
+    }
+  }
+
+  if (!ws.weather_forecast || typeof ws.weather_forecast !== "object" || Array.isArray(ws.weather_forecast)) {
+    ws.weather_forecast = rollAllDistrictWeather(tomorrowCal.seasonId);
+  } else {
+    for (const d of PHYSICAL_DISTRICTS) {
+      if (ws.weather_forecast[d] !== "dry" && ws.weather_forecast[d] !== "rain") {
+        ws.weather_forecast[d] = rollDistrictWeather(d, tomorrowCal.seasonId);
+      }
+    }
+  }
+  return ws;
+}
+
+export function getWeatherDisplay(district, ws) {
+  const canonical = normalizeDistrictName(district) || "Midtown";
+  if (canonical === "The Ether" || !DISTRICT_CLIMATE[canonical]) {
+    return {
+      mode: "dry",
+      label: "Mạng ảo ổn định",
+      forecastMode: "dry",
+      forecastLabel: "Không áp dụng khí tượng vật lý",
+      isVirtual: true,
+    };
+  }
+  const safeWs = ws ? ensureWeatherState({ ...ws, weather: ws.weather ? { ...ws.weather } : undefined, weather_forecast: ws.weather_forecast ? { ...ws.weather_forecast } : undefined }) : null;
+  const cfg = DISTRICT_CLIMATE[canonical];
+  const mode = safeWs?.weather?.[canonical] === "rain" ? "rain" : "dry";
+  const forecastMode = safeWs?.weather_forecast?.[canonical] === "rain" ? "rain" : "dry";
+  return {
+    mode,
+    label: mode === "rain" ? cfg.rainLabel : cfg.dryLabel,
+    forecastMode,
+    forecastLabel: forecastMode === "rain" ? cfg.rainLabel : cfg.dryLabel,
+    isVirtual: false,
+  };
+}
+
 export const UNRESOLVED_LINK_OPTIONS = [
   { id: "Memory", label: "Memory Link", desc: "Thỉnh thoảng thoáng nhớ một chi tiết lạ không khớp hồ sơ cá nhân." },
   { id: "Identity", label: "Identity Link", desc: "Cổng sinh trắc thỉnh thoảng khựng 0,5s khi đối chiếu mã định danh." },
@@ -159,6 +339,27 @@ export function createInitialLedger(mcInput) {
       residence_district: district,
       occupation: (mcInput.occupation || "").trim() || "Cư dân tự do Nocturne",
       neural_link_status: linkStatus,
+      ...(String(mcInput.appearance_notes || "").trim()
+        ? { appearance_notes: String(mcInput.appearance_notes).trim().slice(0, 1200) }
+        : {}),
+      ...(String(mcInput.identifying_marks || "").trim()
+        ? { identifying_marks: String(mcInput.identifying_marks).trim().slice(0, 240) }
+        : {}),
+      ...(String(mcInput.personality_notes || "").trim()
+        ? { personality_notes: String(mcInput.personality_notes).trim().slice(0, 800) }
+        : {}),
+      ...(String(mcInput.background_notes || "").trim()
+        ? { background_notes: String(mcInput.background_notes).trim().slice(0, 800) }
+        : {}),
+      ...(String(mcInput.custom_tech_name || "").trim() || String(mcInput.custom_tech_desc || "").trim()
+        ? {
+            custom_tech: {
+              name: String(mcInput.custom_tech_name || "Thiết bị tự chế").trim().slice(0, 100),
+              description: String(mcInput.custom_tech_desc || "").trim().slice(0, 400),
+              limitation: String(mcInput.custom_tech_limit || "").trim().slice(0, 400),
+            },
+          }
+        : {}),
       unresolved_link: {
         category: mcInput.link_category || "System",
         manifestation:
@@ -176,6 +377,8 @@ export function createInitialLedger(mcInput) {
       time_24h: "19:30",
       district,
       location_id: DISTRICT_START_LOCATION[district] || "MID-05",
+      weather: rollAllDistrictWeather(getGameCalendar({ week: 1, day: 1 }, 0).seasonId),
+      weather_forecast: rollAllDistrictWeather(getGameCalendar({ week: 1, day: 1 }, 1).seasonId),
       active_characters_in_scene: [],
       credits: DISTRICT_START_CREDITS[district] ?? 900,
       neural_load: linkStatus === "Unlinked" ? "N/A (Unlinked)" : 1,
@@ -193,15 +396,17 @@ export function createInitialLedger(mcInput) {
     },
     epistemic_ledger: {
       verified_evidence: [],
-      unverified_clues: [
-        (mcInput.link_manifestation || "").trim() || "Dấu hiệu bất thường nhẹ quanh mốc 00:00:00.",
-      ],
+      unverified_clues: [],
       irreversible_flags: [],
     },
     relationships_5d: relationships5d,
     memory_layers: {
       turn_count: 0,
       rolling_summary: [],
+      episodic_summaries: [],
+      pinned_notes: [],
+      last_summary_turn: 0,
+      last_export_turn: 0,
       last_ooc_audit_turn: 0,
     },
     investigation_state: {
@@ -218,17 +423,7 @@ export function createInitialLedger(mcInput) {
         zero_clock: 0,
         fco_audit: 0,
       },
-      active_cases: [
-        {
-          case_id: "CASE-ORIGIN-01",
-          title: "Dấu vết bất thường quanh bản thân",
-          status: "open",
-          evidence_tags: ["Physical"],
-          summary:
-            (mcInput.link_manifestation || "").trim() ||
-            "Kiểm chứng nguồn gốc hiện tượng lạ xuất hiện quanh mình trong nhịp sống Nocturne.",
-        },
-      ],
+      active_cases: [],
     },
     extensions: {
       comm_link: [],
@@ -246,6 +441,13 @@ export function createNewSlot(mcInput) {
     mcAvatar: mcInput.avatarDataUrl || null,
     messages: [],
     advisorMessages: [],
+    visitedLocations: [ledger.world_state.location_id],
+    tickerArchive: [
+      {
+        time: formatGameDate(ledger.world_state, { shortWeekday: true, includeTime: true }),
+        text: ledger.world_state.world_ticker,
+      },
+    ],
     actUpgradePrompted: false,
   };
 }
@@ -260,31 +462,92 @@ function appendUnique(arr, item, maxLen = 40) {
   }
 }
 
+export function ensureMemoryLayers(ledger) {
+  if (!ledger || typeof ledger !== "object") return null;
+  if (!ledger.memory_layers || typeof ledger.memory_layers !== "object") {
+    ledger.memory_layers = {};
+  }
+  const ml = ledger.memory_layers;
+  if (!Number.isFinite(ml.turn_count)) ml.turn_count = 0;
+  if (!Array.isArray(ml.rolling_summary)) ml.rolling_summary = [];
+  if (!Array.isArray(ml.episodic_summaries)) ml.episodic_summaries = [];
+  if (!Array.isArray(ml.pinned_notes)) ml.pinned_notes = [];
+  if (!Number.isFinite(ml.last_summary_turn)) ml.last_summary_turn = 0;
+  if (!Number.isFinite(ml.last_export_turn)) ml.last_export_turn = 0;
+  if (!Number.isFinite(ml.last_ooc_audit_turn)) ml.last_ooc_audit_turn = 0;
+  return ml;
+}
+
 export function applyLedgerDelta(prevLedger, delta) {
   const next = deepClone(prevLedger);
   next.session_meta.updated_at = new Date().toISOString();
-  next.memory_layers.turn_count += 1;
+  const ml = ensureMemoryLayers(next);
+  ml.turn_count += 1;
+  ensureWeatherState(next.world_state);
 
   if (!delta || typeof delta !== "object") {
     return next;
+  }
+
+  const memNoteRaw = typeof delta.memory_note === "string"
+    ? delta.memory_note
+    : typeof delta.world_patch?.memory_note === "string"
+      ? delta.world_patch.memory_note
+      : "";
+  if (memNoteRaw && memNoteRaw.trim()) {
+    appendUnique(ml.rolling_summary, memNoteRaw.trim().slice(0, 180), 25);
+    ml._hasSemanticNoteThisTurn = true;
+  } else if (ml._hasSemanticNoteThisTurn) {
+    delete ml._hasSemanticNoteThisTurn;
   }
 
   // 1. world_patch
   const wp = delta.world_patch;
   if (wp && typeof wp === "object") {
     if (Number.isFinite(wp.day_advance) && wp.day_advance > 0) {
-      let totalDays = (next.world_state.week - 1) * 7 + (next.world_state.day - 1) + Math.floor(wp.day_advance);
+      const dayAdv = Math.floor(wp.day_advance);
+      const prevForecast = { ...(next.world_state.weather_forecast || {}) };
+      let totalDays = (next.world_state.week - 1) * 7 + (next.world_state.day - 1) + dayAdv;
       next.world_state.week = clamp(Math.floor(totalDays / 7) + 1, 1, 52);
       next.world_state.day = (totalDays % 7) + 1;
+
+      const newTodayCal = getGameCalendar(next.world_state, 0);
+      const newTomorrowCal = getGameCalendar(next.world_state, 1);
+      if (dayAdv === 1) {
+        const adopted = {};
+        for (const d of PHYSICAL_DISTRICTS) {
+          const fc = prevForecast[d] === "rain" ? "rain" : "dry";
+          // 88% khớp dự báo hôm qua, 12% sai lệch nhẹ tự nhiên
+          adopted[d] = Math.random() < 0.88 ? fc : (fc === "rain" ? "dry" : "rain");
+        }
+        next.world_state.weather = adopted;
+      } else {
+        next.world_state.weather = rollAllDistrictWeather(newTodayCal.seasonId);
+      }
+      next.world_state.weather_forecast = rollAllDistrictWeather(newTomorrowCal.seasonId);
     }
     if (typeof wp.time_24h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(wp.time_24h)) {
       next.world_state.time_24h = wp.time_24h;
     }
-    if (["Aurelia", "Midtown", "Underline", "Zero District", "The Ether"].includes(wp.district)) {
-      next.world_state.district = wp.district;
+
+    const normalizedDistrict = normalizeDistrictName(wp.district);
+    let updatedLocDistrict = null;
+    if (typeof wp.location_id === "string") {
+      const cleanLoc = wp.location_id.trim().toUpperCase();
+      if (/^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-\d{2}$/.test(cleanLoc)) {
+        next.world_state.location_id = cleanLoc;
+        updatedLocDistrict = inferDistrictFromLocationId(cleanLoc);
+      }
     }
-    if (typeof wp.location_id === "string" && /^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-\d{2}$/.test(wp.location_id)) {
-      next.world_state.location_id = wp.location_id;
+    if (updatedLocDistrict && (!normalizedDistrict || normalizedDistrict !== updatedLocDistrict)) {
+      next.world_state.district = updatedLocDistrict;
+    } else if (normalizedDistrict) {
+      next.world_state.district = normalizedDistrict;
+    }
+
+    const nextWeatherMode = normalizeWeatherMode(wp.weather);
+    if (nextWeatherMode && PHYSICAL_DISTRICTS.includes(next.world_state.district)) {
+      next.world_state.weather[next.world_state.district] = nextWeatherMode;
     }
     if (Array.isArray(wp.active_characters_in_scene)) {
       next.world_state.active_characters_in_scene = wp.active_characters_in_scene
@@ -435,9 +698,15 @@ export function suggestActMode(ledger) {
 export function autoCompressRollingSummary(slot) {
   const msgs = slot?.messages || [];
   if (msgs.length <= 16) return;
+  const ml = ensureMemoryLayers(slot.ledger);
+  if (!ml) return;
+  if (ml._hasSemanticNoteThisTurn) {
+    delete ml._hasSemanticNoteThisTurn;
+    return;
+  }
   const old = msgs.slice(0, msgs.length - 12);
-  const existing = slot.ledger.memory_layers.rolling_summary || [];
-  if (old.length >= 6 && slot.ledger.memory_layers.turn_count % 12 === 0) {
+  const existing = ml.rolling_summary;
+  if (old.length >= 6 && ml.turn_count % 12 === 0) {
     const snippet = old
       .slice(-4)
       .map((m) => `${m.role === "user" ? "MC" : "GM"}: ${String(m.text || "").replace(/\s+/g, " ").slice(0, 58)}`)
@@ -445,10 +714,125 @@ export function autoCompressRollingSummary(slot) {
       .slice(0, 275);
     if (snippet && !existing.includes(snippet)) {
       existing.push(snippet);
-      if (existing.length > 10) existing.splice(0, existing.length - 10);
-      slot.ledger.memory_layers.rolling_summary = existing;
+      if (existing.length > 25) existing.splice(0, existing.length - 25);
+      ml.rolling_summary = existing;
     }
   }
+}
+
+export function pruneOldLedgerSnapshots(slot, keepLast = 20) {
+  const msgs = slot?.messages;
+  if (!Array.isArray(msgs) || msgs.length <= keepLast) return 0;
+  const cutoff = msgs.length - keepLast;
+  let pruned = 0;
+  for (let i = 0; i < cutoff; i += 1) {
+    if (msgs[i] && Object.prototype.hasOwnProperty.call(msgs[i], "ledgerSnapshot")) {
+      delete msgs[i].ledgerSnapshot;
+      pruned += 1;
+    }
+  }
+  return pruned;
+}
+
+export function capAdvisorMessages(list, maxLen = 60) {
+  if (!Array.isArray(list) || list.length <= maxLen) return 0;
+  const removed = list.length - maxLen;
+  list.splice(0, removed);
+  return removed;
+}
+
+export function ensureCommLink(ledger) {
+  if (!ledger || typeof ledger !== "object") return [];
+  if (!ledger.extensions || typeof ledger.extensions !== "object") {
+    ledger.extensions = {};
+  }
+  if (!Array.isArray(ledger.extensions.comm_link)) {
+    ledger.extensions.comm_link = [];
+  }
+  return ledger.extensions.comm_link;
+}
+
+export function advanceGameMinutes(ws, minutes) {
+  if (!ws || typeof ws !== "object") return ws;
+  const addMin = Math.max(0, Math.round(Number(minutes) || 0));
+  if (!addMin) return ws;
+  ensureWeatherState(ws);
+
+  const match = String(ws.time_24h || "19:30").match(/^(\d{1,2}):(\d{2})$/);
+  const curH = match ? clamp(Number(match[1]), 0, 23) : 19;
+  const curM = match ? clamp(Number(match[2]), 0, 59) : 30;
+  const totalMin = curH * 60 + curM + addMin;
+  const dayAdv = Math.floor(totalMin / 1440);
+  const remMin = totalMin % 1440;
+  const nextH = String(Math.floor(remMin / 60)).padStart(2, "0");
+  const nextM = String(remMin % 60).padStart(2, "0");
+  ws.time_24h = `${nextH}:${nextM}`;
+
+  if (dayAdv > 0) {
+    const prevForecast = { ...(ws.weather_forecast || {}) };
+    const totalDays = (Math.max(1, Number(ws.week) || 1) - 1) * 7 + (Math.max(1, Number(ws.day) || 1) - 1) + dayAdv;
+    ws.week = clamp(Math.floor(totalDays / 7) + 1, 1, 52);
+    ws.day = (totalDays % 7) + 1;
+
+    const newTodayCal = getGameCalendar(ws, 0);
+    const newTomorrowCal = getGameCalendar(ws, 1);
+    if (dayAdv === 1) {
+      const adopted = {};
+      for (const d of PHYSICAL_DISTRICTS) {
+        const fc = prevForecast[d] === "rain" ? "rain" : "dry";
+        adopted[d] = Math.random() < 0.88 ? fc : (fc === "rain" ? "dry" : "rain");
+      }
+      ws.weather = adopted;
+    } else {
+      ws.weather = rollAllDistrictWeather(newTodayCal.seasonId);
+    }
+    ws.weather_forecast = rollAllDistrictWeather(newTomorrowCal.seasonId);
+  }
+  return ws;
+}
+
+export function appendCallRecord(ledger, record, maxRecords = 15) {
+  if (!ledger || !record || typeof record !== "object") return null;
+  const list = ensureCommLink(ledger);
+  const ml = ensureMemoryLayers(ledger);
+
+  const cleanStr = (s, maxLen) => String(s || "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+  const transcript = Array.isArray(record.transcript)
+    ? record.transcript
+        .filter((t) => t && typeof t.text === "string" && t.text.trim())
+        .slice(-20)
+        .map((t) => ({
+          role: t.role === "user" ? "user" : "npc",
+          text: cleanStr(t.text, 240),
+        }))
+    : [];
+
+  const normalized = {
+    id: cleanStr(record.id || `CALL-${Date.now()}`, 64),
+    npc_id: cleanStr(record.npc_id || "", 64),
+    npc_name: cleanStr(record.npc_name || "Không rõ", 80),
+    started_at: cleanStr(record.started_at || ledger.world_state?.time_24h || "19:30", 40),
+    duration_sec: Math.max(0, Math.round(Number(record.duration_sec) || 0)),
+    status: ["connected", "missed", "cancelled", "error"].includes(record.status) ? record.status : "connected",
+    summary: cleanStr(record.summary || "", 220),
+    transcript,
+  };
+
+  list.unshift(normalized);
+  if (list.length > maxRecords) {
+    list.length = maxRecords;
+  }
+
+  if (ml && (normalized.status === "connected" || normalized.summary)) {
+    const label = normalized.summary
+      || (normalized.status === "missed" ? "Không nhấc máy." : "Đã trao đổi ngắn qua Comm-Link.");
+    appendUnique(
+      ml.rolling_summary,
+      `[Cuộc gọi với ${normalized.npc_name} lúc ${normalized.started_at}] ${label}`.slice(0, 180),
+      25,
+    );
+  }
+  return normalized;
 }
 
 export function buildAnonymizedDiagnostic(ledger) {

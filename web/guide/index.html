@@ -13,7 +13,6 @@
 <body>
   <!-- Hạt bụi khí quyển dịu nhẹ nền sau -->
   <canvas id="ambient-dust" class="ambient-dust" aria-hidden="true"></canvas>
-  <div class="cyber-grain" aria-hidden="true"></div>
 
   <!-- Cửa thang máy (chỉ chạy 0.45s khi bấm chọn tầng ở Màn 2) -->
   <div id="elevator-doors" class="elevator-doors" aria-hidden="true">
@@ -94,6 +93,10 @@
         <span class="audio-icon" aria-hidden="true">🔇</span>
         <span class="audio-label">Âm thanh</span>
       </button>
+      <button type="button" id="rail-lite-btn" class="rail-audio-btn" aria-pressed="false" title="Bật/tắt chế độ nhẹ giảm tải đồ họa">
+        <span class="lite-icon" aria-hidden="true">⚡</span>
+        <span class="lite-label">Chế độ nhẹ</span>
+      </button>
       <a href="../index.html" class="rail-cta">Vào Nocturne ▶</a>
     </div>
   </aside>
@@ -148,6 +151,10 @@
           <button type="button" id="hero-audio-btn" class="hero-audio-btn" aria-pressed="false" title="Bật/tắt âm thanh mưa đêm &amp; hiệu ứng 00:00:00">
             <span class="audio-icon" aria-hidden="true">🔇</span>
             <span class="audio-label">Âm thanh</span>
+          </button>
+          <button type="button" id="hero-lite-btn" class="hero-audio-btn" aria-pressed="false" title="Bật/tắt chế độ nhẹ giảm tải đồ họa">
+            <span class="lite-icon" aria-hidden="true">⚡</span>
+            <span class="lite-label">Chế độ nhẹ</span>
           </button>
         </div>
       </header>
