@@ -3824,6 +3824,41 @@ body[data-district="The Ether"] .workspace-scrim {
   .call-head {
     padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
   }
+
+  /* 9. Mobile Touch Targets (>= 44px for key actions & close buttons) */
+  .msg-actions .chip-btn {
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .device-close-btn,
+  .advisor-close,
+  .advisor-icon-btn,
+  .call-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .modal-head .btn-sm,
+  .lightbox-head .btn-sm {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .composer-tools .chip-btn,
+  .advisor-quick .chip-btn,
+  .quick-actions-drawer .chip-btn {
+    min-height: 40px;
+    padding: 0.4rem 0.78rem;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (max-width: 480px) {

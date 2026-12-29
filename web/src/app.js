@@ -3336,9 +3336,10 @@ async function handleOnboardingSubmit(e) {
     toast("Vui lòng nhập tên công dân.", "err");
     return;
   }
-  if (!Number.isFinite(age) || age < 18) {
+  if (!Number.isFinite(age) || age < 18 || age > 99) {
     setOnboardingStep(1);
-    toast("Độ tuổi nhân vật bắt buộc từ 18 trở lên.", "err");
+    toast("Độ tuổi nhân vật phải từ 18 đến 99.", "err");
+    $("#obAge")?.focus();
     return;
   }
 
@@ -3434,7 +3435,8 @@ async function openSlotWorkspace(slotId) {
   renderTopBar();
   renderQuickActions();
   renderHud();
-  renderChatLog({ forceScroll: true });
+  const isOpeningOnly = (slot.messages?.length || 0) <= 1;
+  renderChatLog({ forceScroll: !isOpeningOnly, scrollToTop: isOpeningOnly });
   renderAdvisorLog({ forceScroll: true });
   setHudOpen(false);
   appState.newsUnread = false;
@@ -4057,7 +4059,7 @@ function bindMessageRowEvents(rootEl, slot) {
   }
 }
 
-function renderChatLog({ forceScroll = false } = {}) {
+function renderChatLog({ forceScroll = false, scrollToTop = false } = {}) {
   const slot = getActiveSlot();
   if (!slot) return;
   const log = $("#chatLog");
@@ -4091,7 +4093,9 @@ function renderChatLog({ forceScroll = false } = {}) {
 
   bindMessageRowEvents(log, slot);
 
-  if (shouldStick) {
+  if (scrollToTop) {
+    log.scrollTop = 0;
+  } else if (shouldStick) {
     log.scrollTop = log.scrollHeight;
   }
   syncScrollBottomBtn();
@@ -4703,9 +4707,17 @@ function wireEvents() {
   };
   $("#btnObPrev").onclick = () => setOnboardingStep(Math.max(1, appState.obStep - 1));
   $("#btnObNext").onclick = () => {
-    if (appState.obStep === 1 && !$("#obName").value.trim()) {
-      toast("Hãy nhập tên công dân trước khi qua bước tiếp theo.", "err");
-      return;
+    if (appState.obStep === 1) {
+      if (!$("#obName").value.trim()) {
+        toast("Hãy nhập tên công dân trước khi qua bước tiếp theo.", "err");
+        return;
+      }
+      const age = Number($("#obAge").value);
+      if (!(Number.isFinite(age) && age >= 18 && age <= 99)) {
+        toast("Độ tuổi nhân vật phải từ 18 đến 99.", "err");
+        $("#obAge")?.focus();
+        return;
+      }
     }
     setOnboardingStep(Math.min(4, appState.obStep + 1));
   };

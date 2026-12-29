@@ -10,6 +10,119 @@ import { ensureWeatherState, getGameCalendar, getWeatherDisplay } from "./state_
 import { buildAccessGatePromptBlock } from "./access_gate.js";
 import { buildHeatDirectiveBlock } from "./heat_engine.js";
 
+function splitByH2(md = "") {
+  const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+  const preamble = [];
+  const sections = [];
+  let current = null;
+  for (const line of lines) {
+    if (/^##\s+/.test(line)) {
+      if (current) sections.push(current);
+      current = { heading: line, lines: [line] };
+    } else if (current) {
+      current.lines.push(line);
+    } else {
+      preamble.push(line);
+    }
+  }
+  if (current) sections.push(current);
+  return { preamble, sections };
+}
+
+function stripH2Sections(md = "", matchers = []) {
+  if (!md) return "";
+  const { preamble, sections } = splitByH2(md);
+  const kept = [...preamble];
+  for (const sec of sections) {
+    if (matchers.some((re) => re.test(sec.heading))) continue;
+    kept.push(...sec.lines);
+  }
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function extractH2Section(md = "", matcher) {
+  if (!md) return "";
+  const { sections } = splitByH2(md);
+  const hit = sections.find((sec) => matcher.test(sec.heading));
+  return hit ? hit.lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() : "";
+}
+
+function filterWorldClockWeeks(sectionMd = "", currentWeek = 1) {
+  if (!sectionMd) return "";
+  const clamped = Math.min(8, Math.max(1, Number(currentWeek) || 1));
+  const minWeek = clamped >= 8 ? 7 : clamped;
+  const maxWeek = Math.min(8, minWeek + 1);
+  const lines = sectionMd.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  for (const line of lines) {
+    const m = line.match(/^\|\s*[^|]*\|\s*\*\*Tuần\s+(\d+)\*\*/i);
+    if (m) {
+      const w = Number(m[1]);
+      if (w < minWeek || w > maxWeek) continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function stripSideNpcDirectoryTable(md = "") {
+  if (!md) return "";
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let skipping = false;
+  for (const line of lines) {
+    if (/^##\s+III\.\s+DANH MỤC 10 NPC/i.test(line)) {
+      skipping = true;
+      continue;
+    }
+    if (skipping) {
+      if (
+        /^###\s+/.test(line) ||
+        /^<!--\s*BUTTERFLY_TRUTH_START/.test(line) ||
+        /^##\s+/.test(line)
+      ) {
+        skipping = false;
+        out.push(line);
+      }
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function buildFilteredRulesText(packPayload, ledger, activeIds = []) {
+  const hasIntimateReady = activeIds.some((id) => {
+    const rel = ledger?.relationships_5d?.[id];
+    if (!rel) return false;
+    return (
+      (Number(rel?.anchors?.EC) || 0) >= 2.0 ||
+      (Number(rel?.intimate_stage) || 1) >= 3 ||
+      Boolean(rel?.intimate_archive_unlocked)
+    );
+  });
+
+  const blocks = [];
+  for (const [k, v] of Object.entries(packPayload?.rules || {})) {
+    let filtered = String(v || "");
+    if (k === "02_Epistemic_State_Rules") {
+      filtered = stripH2Sections(filtered, [
+        /^##\s+1\.\s+Quy Trình Lượt Đầu Tiên/i,
+        /^##\s+4\.\s+Định Dạng Phản Hồi/i,
+      ]);
+    } else if (k === "04_Simulation_&_Pacing_Rules") {
+      const dropMatchers = [/^##\s+PHẦN IV\./i, /^##\s+VIII\./i];
+      if (!hasIntimateReady) {
+        dropMatchers.push(/^##\s+PHẦN II\./i, /^##\s+PHẦN III\./i);
+      }
+      filtered = stripH2Sections(filtered, dropMatchers);
+    }
+    filtered = filtered.trim();
+    if (filtered) blocks.push(`### [RULE: ${k}]\n${filtered}`);
+  }
+  return blocks.join("\n\n");
+}
+
 function getDistrictPackHints(packPayload, district, locationId, activeSideGigs) {
   const hookList = packPayload?.hooks_index?.hooks || [];
   const activeHooks = hookList.filter((h) => {
@@ -157,14 +270,25 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
 
   const identityLock = buildIdentityLockBlock(mcProfile, ledger.relationships_5d, activeIds);
   const gmPrompt = packPayload?.prompts?.gm_master_runtime || "";
-  const rulesText = Object.entries(packPayload?.rules || {})
-    .map(([k, v]) => `### [RULE: ${k}]\n${v}`)
-    .join("\n\n");
+  const rulesText = buildFilteredRulesText(packPayload, ledger, activeIds);
 
-  const worldContext = [
-    packPayload?.distilled_world?.["00_World_Politics_Tech_Core"] || "",
+  const worldClockRaw = packPayload?.distilled_world?.["00_World_Clock_&_Side_NPCs"] || "";
+  const worldClockStatic = stripSideNpcDirectoryTable(
+    stripH2Sections(worldClockRaw, [/^##\s+II\.\s+ĐỒNG HỒ THẾ GIỚI/i]),
+  );
+  const worldClockSlice = filterWorldClockWeeks(
+    extractH2Section(worldClockRaw, /^##\s+II\.\s+ĐỒNG HỒ THẾ GIỚI/i),
+    ws.week,
+  );
+  const factionsFiltered = stripH2Sections(
     packPayload?.distilled_world?.["01_Factions_SubProjects_&_Threats"] || "",
-    packPayload?.distilled_world?.["00_World_Clock_&_Side_NPCs"] || "",
+    [/^##\s+IV\.\s+THANG NGUY HIỂM/i],
+  );
+
+  const staticWorldContext = [
+    packPayload?.distilled_world?.["00_World_Politics_Tech_Core"] || "",
+    factionsFiltered,
+    worldClockStatic,
   ]
     .filter(Boolean)
     .join("\n\n---\n\n")
@@ -178,9 +302,13 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
     ws.active_side_gigs,
   );
 
-  const coreInfluential = (packPayload?.side_npcs?.core_influential_npcs || [])
+  const allSideNpcs = packPayload?.side_npcs?.core_influential_npcs || [];
+  const coreInfluential = allSideNpcs
     .filter((n) => n.district === ws.district)
     .map((n) => `- ${n.name} (${n.cultural_origin}, ${n.anchor_location_id}): ${n.role} — ${n.surface_persona}`);
+  const otherDistrictNpcs = allSideNpcs
+    .filter((n) => n.district !== ws.district)
+    .map((n) => `- ${n.name} (${n.district} · ${n.anchor_location_id}): ${n.role}`);
 
   const wsClone = ensureWeatherState({
     ...ws,
@@ -256,9 +384,15 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
 
   const systemText = applyPronouns(
     [
+      // === STATIC PREFIX (cache-stable across turns for Gemini Implicit Prompt Caching) ===
       gmPrompt,
-      identityLock,
       rulesText,
+      `### THẾ GIỚI & TỔ CHỨC (${ws.act_mode})\n${staticWorldContext}`,
+      "### VĂN PHONG TƯƠNG TÁC ĐỜI SỐNG\nĐoạn giấc mơ mở đầu chỉ là phần dẫn chuyện; từ lượt chơi thực tế trở đi, luôn viết rõ ràng, mạch lạc, giàu chi tiết đời thường tự nhiên và dễ theo dõi — không lạm dụng văn phong mơ hồ hay ẩn dụ khó hiểu.",
+      "### CHỈ DẪN VIẾT npc_hypothesis (CHO JSON DELTA)\nTrong `relationship_patches`, luôn viết `npc_hypothesis` theo mẫu `\"Nhãn gọi ngắn | 1 câu nhận xét trực tiếp của nhân vật về MC\"` (VD: `\"Đồ phiền phức đáng để tâm | Trẻ con hết sức, vậy mà bảo đuổi đi lại chẳng đành.\"` hoặc `\"Thỏ nhỏ thích đi đêm | Cứ tự chuốc rắc rối, nhưng lại khiến người ta không yên tâm nổi.\"`). Giọng tự nhiên đúng tính cách từng người — hơi trách cứ, trêu chọc hoặc cảnh giác bề ngoài nhưng giấu sự để tâm bên trong; không viết câu thơ ẩn dụ xa cách, không ghi điểm số hay tên biến kỹ thuật.",
+      // === DYNAMIC SUFFIX (changes per MC / location / turn) ===
+      identityLock,
+      worldClockSlice,
       accessGateBlock,
       heatDirectiveBlock,
       `### BỐI CẢNH ĐẶC KHU HIỆN TẠI (${ws.district} / ${ws.location_id})\n${JSON.stringify(districtBlocks, null, 0)}`,
@@ -266,13 +400,13 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
         ? `### ACTIVE HIDDEN HOOKS (CHỈ MỞ KHI HÀNH ĐỘNG MC KHỚP TRIGGER_RULE)\n${JSON.stringify(activeHooks, null, 0)}`
         : "",
       coreInfluential.length ? `### NPC NÒNG CỐT TRONG ĐẶC KHU HIỆN TẠI\n${coreInfluential.join("\n")}` : "",
+      otherDistrictNpcs.length
+        ? `### NPC NÒNG CỐT QUẬN KHÁC (TÓM TẮT NHẬN DIỆN)\n${otherDistrictNpcs.join("\n")}`
+        : "",
       castSlice,
-      `### THẾ GIỚI & TỔ CHỨC (${ws.act_mode})\n${worldContext}`,
       pinnedNotes.length ? `### KÝ ỨC GHIM BẮT BUỘC NHỚ\n${pinnedNotes.map((r) => `- ${r}`).join("\n")}` : "",
       episodic.length ? `### TÓM TẮT CỐT TRUYỆN ĐÃ QUA\n${episodic.map((r) => `- ${r}`).join("\n")}` : "",
       rolling.length ? `### TÓM TẮT CUỘN (ROLLING SUMMARY)\n${rolling.map((r) => `- ${r}`).join("\n")}` : "",
-      "### VĂN PHONG TƯƠNG TÁC ĐỜI SỐNG\nĐoạn giấc mơ mở đầu chỉ là phần dẫn chuyện; từ lượt chơi thực tế trở đi, luôn viết rõ ràng, mạch lạc, giàu chi tiết đời thường tự nhiên và dễ theo dõi — không lạm dụng văn phong mơ hồ hay ẩn dụ khó hiểu.",
-      "### CHỈ DẪN VIẾT npc_hypothesis (CHO JSON DELTA)\nTrong `relationship_patches`, luôn viết `npc_hypothesis` theo mẫu `\"Nhãn gọi ngắn | 1 câu nhận xét trực tiếp của nhân vật về MC\"` (VD: `\"Đồ phiền phức đáng để tâm | Trẻ con hết sức, vậy mà bảo đuổi đi lại chẳng đành.\"` hoặc `\"Thỏ nhỏ thích đi đêm | Cứ tự chuốc rắc rối, nhưng lại khiến người ta không yên tâm nổi.\"`). Giọng tự nhiên đúng tính cách từng người — hơi trách cứ, trêu chọc hoặc cảnh giác bề ngoài nhưng giấu sự để tâm bên trong; không viết câu thơ ẩn dụ xa cách, không ghi điểm số hay tên biến kỹ thuật.",
       `### STATE_LEDGER HIỆN TẠI\n${JSON.stringify(compactLedger)}`,
       "### NHẮC NHỞ BẮT BUỘC CUỐI MỖI PHẢN HỒI (JSON DELTA)\nKhi miêu tả thời tiết hoặc khi MC xem dự báo thời tiết, giữ đúng `weather_today` và `weather_tomorrow` trong `STATE_LEDGER` (chỉ đổi thời tiết khi diễn biến cảnh thực sự thay đổi).\nLuôn kết thúc MỌI phản hồi bằng đúng thẻ `<!-- NOCTURNE_LEDGER_DELTA -->` kèm 1 khối ```json ... ``` chỉ chứa các trường thay đổi:\n- `world_patch`: `district` (`\"Aurelia\"|\"Midtown\"|\"Underline\"|\"Zero District\"|\"The Ether\"`), `location_id` (VD `\"UND-01\"`), `unlock_locations` (mảng mã điểm ẩn vừa được cấp quyền/tiết lộ, VD `[\"UND-01\"]`), `time_24h` (`\"HH:MM\"`), `day_advance` (số ngày trôi qua nếu qua đêm), `weather` (`\"dry\"` hoặc `\"rain\"` nếu trời đổi mưa/tạnh), `active_characters_in_scene` (tối đa 2 ID nhân vật đang có mặt), `credits_delta`, `add_inventory`, `world_ticker`.\n- `investigation_patch`: `heat_point_deltas` (`{ ardent, bdc, underworld, fco }` bước `+4..+8` nhẹ, `+12..+18` vừa, `+25..+35` lộ liễu, hoặc số âm `-8..-30` khi hạ nhiệt thành công — bỏ qua nếu là đời thường bình lặng).\n- `memory_note` (tùy chọn): 1 câu ≤ 160 ký tự tóm tắt lời hứa, biến cố hoặc manh mối quan trọng vừa xảy ra — bỏ qua nếu là hội thoại thường.\n- `relationship_patches`: khi MC tương tác với nam chính (`NPC-CORE-ADRIAN-VOSS`, `NPC-CORE-KAEL`, `NPC-CORE-LUCIEN-ARDENT`, `NPC-CORE-VINCENT-HALE`, `NPC-CORE-SOREN-VALE`), luôn đặt `met_in_game: true` và cập nhật `npc_hypothesis` theo mẫu `\"Nhãn gọi | 1 câu nhận xét\"`.",
       safetyHint,
