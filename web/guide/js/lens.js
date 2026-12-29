@@ -17,7 +17,11 @@ export function initAtlasLens() {
 
   if (!stage || !pinsLayer || !callout) return;
 
-  let activeId = "midtown";
+  const isMobileViewport =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(max-width: 720px)").matches;
+  let activeId = isMobileViewport ? null : "midtown";
   let activeSubCode = null;
 
   const mainPinsHtml = ATLAS_PINS.map(
@@ -253,5 +257,21 @@ export function initAtlasLens() {
     });
   }
 
-  selectPin(activeId, { focusLens: true });
+  function renderMobilePrompt() {
+    callout.style.setProperty("--callout-accent", "#3b82f6");
+    callout.innerHTML = `
+      <div class="callout-top">
+        <span class="callout-badge">BẢN ĐỒ 5 ĐẶC KHU</span>
+        <span class="callout-coord">CHẠM ĐỂ XEM</span>
+      </div>
+      <h3 class="callout-title">Chọn một đặc khu trên bản đồ</h3>
+      <p class="callout-copy">Chạm vào 1 trong 5 đặc khu trên bản đồ để xem các địa điểm con.</p>
+    `;
+  }
+
+  if (activeId) {
+    selectPin(activeId, { focusLens: true });
+  } else {
+    renderMobilePrompt();
+  }
 }

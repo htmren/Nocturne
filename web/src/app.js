@@ -161,6 +161,7 @@ function toast(message, kind = "info") {
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
   el.textContent = message;
+  el.onclick = () => el.remove();
   $("#toastStack").appendChild(el);
   setTimeout(() => el.remove(), 4200);
 }
@@ -4324,7 +4325,7 @@ async function sendNarrativeTurn(userText, options = {}) {
     aiMsg.parseWarning = fin.parseWarning;
 
     const effectiveDelta = mergeFallbackDelta(fin.delta, trimmed, aiMsg.text, snapshotBefore);
-    const updatedLedger = applyLedgerDelta(snapshotBefore, effectiveDelta);
+    const updatedLedger = applyLedgerDelta(snapshotBefore, effectiveDelta, { userText: trimmed });
     slot.ledger = updatedLedger;
     aiMsg.ledgerSnapshot = deepClone(updatedLedger);
     aiMsg.deltaSummary = buildTurnDeltaSummary(snapshotBefore, updatedLedger);

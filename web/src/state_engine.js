@@ -6,7 +6,7 @@
  * và Snapshot Rollback tuyệt đối từng lượt cho Reroll / Edit / Rewind.
  */
 
-import { guardHardLocationTransition } from "./access_gate.js";
+import { USER_TRAVEL_RE, guardHardLocationTransition } from "./access_gate.js";
 import { applyHeatUpdates, ensureHeatPoints } from "./heat_engine.js";
 
 export const CORE_CAST = [
@@ -493,7 +493,41 @@ export function ensureMemoryLayers(ledger) {
   return ml;
 }
 
-export function applyLedgerDelta(prevLedger, delta) {
+const TIME_SKIP_RE =
+  /(ngủ|chợp mắt|nghỉ qua đêm|đến tối|tới tối|đến đêm|tới đêm|đến chiều|tới chiều|đến sáng|tới sáng|hôm sau|ngày mai|chờ tới|đợi tới|chờ đến|đợi đến|tua thời gian|vài tiếng|mấy tiếng|cả ngày|buổi tối|khuya|sleep|nap|wait until|skip time)/i;
+
+function parseTimeToMinutes(str = "08:30") {
+  const m = String(str || "").match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function formatMinutesToTime(totalMin) {
+  const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(wrapped / 60)).padStart(2, "0");
+  const mm = String(wrapped % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function guardTimeTransition(
+  prevTime24h,
+  nextTime24h,
+  { dayAdvance = 0, locationChanged = false, districtChanged = false, userText = "" } = {},
+) {
+  if (dayAdvance >= 1) return nextTime24h;
+  const prevMin = parseTimeToMinutes(prevTime24h);
+  const nextMin = parseTimeToMinutes(nextTime24h);
+  if (prevMin === null || nextMin === null) return prevTime24h;
+  const diff = nextMin - prevMin;
+  if (diff < -5) return prevTime24h;
+  if (diff > 240 && !TIME_SKIP_RE.test(String(userText || ""))) {
+    const cap = districtChanged ? 90 : locationChanged ? 60 : 45;
+    return formatMinutesToTime(prevMin + cap);
+  }
+  return nextTime24h;
+}
+
+export function applyLedgerDelta(prevLedger, delta, options = {}) {
   const next = deepClone(prevLedger);
   next.session_meta.updated_at = new Date().toISOString();
   const ml = ensureMemoryLayers(next);
@@ -528,10 +562,13 @@ export function applyLedgerDelta(prevLedger, delta) {
 
   // 1. world_patch
   let dayAdv = 0;
+  const prevLocId = String(prevLedger?.world_state?.location_id || "").toUpperCase();
+  const prevDistrict = prevLedger?.world_state?.district || "Midtown";
+  const prevTime24h = prevLedger?.world_state?.time_24h || "08:30";
   const wp = delta.world_patch;
   if (wp && typeof wp === "object") {
     if (Number.isFinite(wp.day_advance) && wp.day_advance > 0) {
-      dayAdv = Math.floor(wp.day_advance);
+      dayAdv = clamp(Math.floor(wp.day_advance), 0, 7);
       const prevForecast = { ...(next.world_state.weather_forecast || {}) };
       let totalDays = (next.world_state.week - 1) * 7 + (next.world_state.day - 1) + dayAdv;
       next.world_state.week = clamp(Math.floor(totalDays / 7) + 1, 1, 52);
@@ -552,9 +589,6 @@ export function applyLedgerDelta(prevLedger, delta) {
       }
       next.world_state.weather_forecast = rollAllDistrictWeather(newTomorrowCal.seasonId);
     }
-    if (typeof wp.time_24h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(wp.time_24h)) {
-      next.world_state.time_24h = wp.time_24h;
-    }
 
     if (Array.isArray(wp.unlock_locations)) {
       if (!Array.isArray(next.world_state.unlocked_locations)) {
@@ -574,16 +608,42 @@ export function applyLedgerDelta(prevLedger, delta) {
     if (typeof wp.location_id === "string") {
       const cleanLoc = wp.location_id.trim().toUpperCase();
       if (/^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-\d{2}$/.test(cleanLoc)) {
-        const guarded = guardHardLocationTransition(prevLedger, cleanLoc, delta);
+        const guarded = guardHardLocationTransition(prevLedger, cleanLoc, delta, options);
         const finalLoc = guarded.locationId || cleanLoc;
         next.world_state.location_id = finalLoc;
         updatedLocDistrict = inferDistrictFromLocationId(finalLoc);
       }
     }
-    if (updatedLocDistrict && (!normalizedDistrict || normalizedDistrict !== updatedLocDistrict)) {
+    if (updatedLocDistrict) {
       next.world_state.district = updatedLocDistrict;
     } else if (normalizedDistrict) {
-      next.world_state.district = normalizedDistrict;
+      const userText = String(options?.userText || "").trim();
+      const hasCompanion = (
+        Array.isArray(wp.active_characters_in_scene)
+          ? wp.active_characters_in_scene
+          : next.world_state.active_characters_in_scene || []
+      ).some((id) => CORE_CAST.some((c) => c.id === id));
+      const hasUnlockThisTurn = Array.isArray(wp.unlock_locations) && wp.unlock_locations.length > 0;
+      const allowDistrictSwitch =
+        normalizedDistrict === prevDistrict ||
+        !userText ||
+        hasCompanion ||
+        hasUnlockThisTurn ||
+        USER_TRAVEL_RE.test(userText);
+      if (allowDistrictSwitch) {
+        next.world_state.district = normalizedDistrict;
+      }
+    }
+
+    if (typeof wp.time_24h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(wp.time_24h)) {
+      const finalLocId = String(next.world_state.location_id || "").toUpperCase();
+      const finalDistrict = next.world_state.district || prevDistrict;
+      next.world_state.time_24h = guardTimeTransition(prevTime24h, wp.time_24h, {
+        dayAdvance: dayAdv,
+        locationChanged: finalLocId !== prevLocId,
+        districtChanged: finalDistrict !== prevDistrict,
+        userText: options?.userText || "",
+      });
     }
 
     const nextWeatherMode = normalizeWeatherMode(wp.weather);

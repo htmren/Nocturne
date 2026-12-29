@@ -726,11 +726,64 @@ export function evaluateLocationAccess(locId, ledger = {}, slot = null) {
   };
 }
 
+export const USER_TRAVEL_RE =
+  /(đi|tới|đến|sang|xuống|lên|qua|rời|về|ghé|bước vào|bắt tàu|đi tàu|xuồng|thang máy|di chuyển|dạo|tìm đến|aurelia|midtown|underline|zero|ether|\b(?:SUB-)?(?:AUR|MID|UND|ZRO|ETH)-\d{2}\b|\b(?:go|head|walk|travel|move|visit)\b)/i;
+
+const HIDDEN_FALLBACK_MAP = {
+  "UND-01": "UND-02",
+  "UND-05": "UND-04",
+  "ETH-02": "ETH-03",
+  "AUR-08": "AUR-05",
+  "ZRO-03": "ZRO-06",
+  "ZRO-04": "ZRO-02",
+  "ZRO-05": "ZRO-06",
+  "ZRO-07": "ZRO-06",
+};
+
+function buildMergedLedgerForGuard(prevLedger, delta = {}) {
+  const prevWs = prevLedger?.world_state || {};
+  const wp = delta?.world_patch || {};
+  const rps = delta?.relationship_patches || {};
+  const mergedActive = Array.isArray(wp.active_characters_in_scene)
+    ? wp.active_characters_in_scene
+    : Array.isArray(prevWs.active_characters_in_scene)
+      ? prevWs.active_characters_in_scene
+      : [];
+  const prevRels = prevLedger?.relationships_5d || {};
+  const mergedRels = { ...prevRels };
+  for (const [npcId, patch] of Object.entries(rps)) {
+    if (!patch || typeof patch !== "object") continue;
+    const base = prevRels[npcId] || { met_in_game: false, anchors: { T: 0, R: 0, EC: 0, BC: 0, UT: 0 } };
+    const nextAnchors = { ...(base.anchors || {}) };
+    if (patch.anchor_deltas && typeof patch.anchor_deltas === "object") {
+      for (const k of ["T", "R", "EC", "BC", "UT"]) {
+        if (Number.isFinite(patch.anchor_deltas[k])) {
+          const d = Math.max(-1, Math.min(1, patch.anchor_deltas[k]));
+          nextAnchors[k] = Math.max(0, Math.min(5, (Number(nextAnchors[k]) || 0) + d));
+        }
+      }
+    }
+    mergedRels[npcId] = {
+      ...base,
+      met_in_game: base.met_in_game || patch.met_in_game === true,
+      anchors: nextAnchors,
+    };
+  }
+  return {
+    ...prevLedger,
+    world_state: {
+      ...prevWs,
+      active_characters_in_scene: mergedActive,
+    },
+    relationships_5d: mergedRels,
+  };
+}
+
 /**
- * Hard physical/act guardrails ONLY inside applyLedgerDelta.
- * Valid narrative unlocks (escort, pass, invitation, unlocked_locations, infiltration) pass through cleanly.
+ * Hard physical/act/clearance guardrails inside applyLedgerDelta.
+ * Valid narrative unlocks (escort, pass, invitation, unlocked_locations, explicit travel) pass through cleanly.
  */
-export function guardHardLocationTransition(prevLedger, nextLocId, delta = {}) {
+export function guardHardLocationTransition(prevLedger, nextLocId, delta = {}, options = {}) {
   const clean = String(nextLocId || "").trim().toUpperCase();
   if (!VALID_LOC_ID_RE.test(clean)) return { locationId: null, redirectedFrom: null, reason: "" };
 
@@ -752,6 +805,8 @@ export function guardHardLocationTransition(prevLedger, nextLocId, delta = {}) {
 
   if (clean === prevLoc) return { locationId: clean, redirectedFrom: null, reason: "" };
 
+  const mergedLedger = buildMergedLedgerForGuard(prevLedger, delta);
+
   // Zero District is a complete EVE dead-zone: cannot enter The Ether from inside Zero
   if (nextDistrict === "The Ether" && prevDistrict === "Zero District") {
     return { locationId: prevLoc || "ZRO-06", redirectedFrom: clean, reason: "Zero District dead-zone blocks The Ether" };
@@ -765,16 +820,27 @@ export function guardHardLocationTransition(prevLedger, nextLocId, delta = {}) {
     return { locationId: "ZRO-02", redirectedFrom: clean, reason: "ZRO-01 locked in ACT_1" };
   }
 
-  // ZRO-04 is inside the quarantine fence: cannot jump straight from mainland in ACT_1 without unlock/escort/permit
-  if (
-    clean === "ZRO-04" &&
-    curRank < 2 &&
-    prevDistrict !== "Zero District" &&
-    !explicitUnlocks.has(clean) &&
-    !findCompanionMatch(prevLedger, ["NPC-CORE-ADRIAN-VOSS", "NPC-CORE-KAEL", "NPC-CORE-LUCIEN-ARDENT"]) &&
-    !findInventoryMatch(inv, ["thẻ vượt rào", "giấy phép zro", "sơ đồ vùng cấm", "bản đồ zro-04"])
-  ) {
-    return { locationId: "ZRO-02", redirectedFrom: clean, reason: "ZRO-04 inside quarantine fence" };
+  // Hidden / fog-of-discovery locations (includes ZRO-04, UND-01, UND-05, ETH-02, AUR-08, ZRO-03/05/07)
+  const rule = LOCATION_ACCESS_RULES[clean] || null;
+  if (rule?.hiddenByDefault) {
+    const allowedHidden =
+      explicitUnlocks.has(clean) ||
+      Boolean(rule.originVisible && rule.originVisible.includes(mc.residence_district)) ||
+      Boolean(rule.companionUnlock && findCompanionMatch(mergedLedger, rule.companionUnlock)) ||
+      Boolean(rule.inventoryKeywords && findInventoryMatch(inv, rule.inventoryKeywords)) ||
+      Boolean(rule.metUnlock && mergedLedger.relationships_5d?.[rule.metUnlock]?.met_in_game) ||
+      Boolean(
+        rule.trustUnlock &&
+          (Number(mergedLedger.relationships_5d?.[rule.trustUnlock.npcId]?.anchors?.T) || 0) >=
+            rule.trustUnlock.minT,
+      );
+    if (!allowedHidden) {
+      return {
+        locationId: rule.fallbackLoc || HIDDEN_FALLBACK_MAP[clean] || prevLoc || "MID-06",
+        redirectedFrom: clean,
+        reason: `${clean} requires discovery/unlock`,
+      };
+    }
   }
 
   // Unlinked MC must use MID-10 optical booth (or possess optical pass) to enter The Ether
@@ -787,6 +853,67 @@ export function guardHardLocationTransition(prevLedger, nextLocId, delta = {}) {
     !explicitUnlocks.has(clean)
   ) {
     return { locationId: "MID-10", redirectedFrom: clean, reason: "Unlinked requires MID-10 booth" };
+  }
+
+  // High Heat (>= 4) lockdown on Aurelia & MID-01 unless explicitly unlocked or escorted
+  const heatLevels = prevLedger?.investigation_state?.heat_levels || {};
+  const ardentHeat = Number(heatLevels.ardent) || 0;
+  const bdcHeat = Number(heatLevels.bdc) || 0;
+  if (
+    nextDistrict === "Aurelia" &&
+    (ardentHeat >= 4 || bdcHeat >= 4) &&
+    !explicitUnlocks.has(clean) &&
+    !findCompanionMatch(mergedLedger, ["NPC-CORE-LUCIEN-ARDENT"])
+  ) {
+    return { locationId: "AUR-05", redirectedFrom: clean, reason: "High Heat locks Aurelia" };
+  }
+  if (
+    clean === "MID-01" &&
+    bdcHeat >= 4 &&
+    !explicitUnlocks.has(clean) &&
+    !findCompanionMatch(mergedLedger, ["NPC-CORE-ADRIAN-VOSS"])
+  ) {
+    return { locationId: "MID-06", redirectedFrom: clean, reason: "High Heat locks MID-01" };
+  }
+
+  // Aurelia hard link & TEMP-0 gates
+  if (
+    nextDistrict === "Aurelia" &&
+    mc.neural_link_status === "Modified" &&
+    !explicitUnlocks.has(clean) &&
+    !(clean === "AUR-07" && mc.residence_district === "Aurelia" && prevDistrict === "Aurelia") &&
+    !findCompanionMatch(mergedLedger, ["NPC-CORE-LUCIEN-ARDENT"])
+  ) {
+    return { locationId: "AUR-05", redirectedFrom: clean, reason: "Modified Link blocked from Aurelia" };
+  }
+  if (
+    nextDistrict === "Aurelia" &&
+    mc.residence_district === "Zero District" &&
+    prevDistrict !== "Aurelia" &&
+    !explicitUnlocks.has(clean) &&
+    !hasAureliaPass(inv) &&
+    !findCompanionMatch(mergedLedger, ["NPC-CORE-LUCIEN-ARDENT"])
+  ) {
+    return { locationId: "AUR-05", redirectedFrom: clean, reason: "TEMP-0 blocked from Aurelia" };
+  }
+
+  // Unprompted cross-district teleport check when userText is provided
+  const userText = String(options?.userText || "").trim();
+  const hasCoreCompanion = (mergedLedger.world_state?.active_characters_in_scene || []).some(
+    (id) => Boolean(NPC_NAMES[id]),
+  );
+  if (
+    userText &&
+    nextDistrict !== prevDistrict &&
+    !explicitUnlocks.has(clean) &&
+    !hasCoreCompanion &&
+    !USER_TRAVEL_RE.test(userText)
+  ) {
+    return {
+      locationId: prevLoc || "MID-06",
+      redirectedFrom: clean,
+      reason: "Unprompted cross-district teleport blocked",
+    };
   }
 
   return { locationId: clean, redirectedFrom: null, reason: "" };

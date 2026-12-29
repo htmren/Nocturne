@@ -408,7 +408,7 @@
     <canvas id="atmosphereCanvas" class="atmosphere-canvas" aria-hidden="true"></canvas>
     <header class="topbar workspace-topbar">
       <div class="topbar-left">
-        <button id="btnToggleHud" type="button" class="btn btn-ghost btn-sm btn-hud-toggle" title="Bật/tắt sổ tay &amp; thiết bị">
+        <button id="btnToggleHud" type="button" class="btn btn-ghost btn-sm btn-hud-toggle" title="Bật/tắt sổ tay &amp; thiết bị" aria-label="Mở sổ tay và thiết bị">
           <span>☰ <span id="hudToggleLabel">Sổ tay</span></span>
           <span id="hudUnreadDot" class="hud-unread-dot hidden" aria-hidden="true"></span>
         </button>
@@ -481,7 +481,7 @@
               <div id="quickActionsDrawer" class="quick-actions-drawer hidden"></div>
             </div>
             <form id="chatForm" class="composer-form">
-              <textarea id="chatInput" rows="1" placeholder="Nhập hành động hoặc lời nói của bạn... (Shift+Enter xuống dòng, Enter gửi)"></textarea>
+              <textarea id="chatInput" rows="1" placeholder="Nhập hành động hoặc lời nói..."></textarea>
               <button id="btnStopStream" type="button" class="btn btn-danger hidden">Dừng</button>
               <button id="btnSend" type="submit" class="btn btn-primary">Gửi ▶</button>
             </form>
@@ -510,7 +510,7 @@
         </div>
         <div id="advisorLog" class="advisor-log"></div>
         <form id="advisorForm" class="advisor-form">
-          <textarea id="advisorInput" rows="1" placeholder="Nhắn cho Trợ lý điều bạn đang băn khoăn... (Shift+Enter xuống dòng)"></textarea>
+          <textarea id="advisorInput" rows="1" placeholder="Hỏi Trợ lý về thế giới Nocturne..."></textarea>
           <button id="btnAdvisorStop" type="button" class="btn-assistant-stop hidden">Dừng</button>
           <button id="btnAdvisorSend" type="submit" class="btn-assistant-send">Gửi</button>
         </form>
@@ -755,7 +755,7 @@
     <div id="callTranscript" class="call-transcript" aria-live="polite"></div>
 
     <form id="callForm" class="call-form hidden">
-      <textarea id="callInput" rows="1" maxlength="320" placeholder="Nhập lời bạn nói qua điện thoại... (Enter gửi)"></textarea>
+      <textarea id="callInput" rows="1" maxlength="320" placeholder="Nhập lời nói qua điện thoại..."></textarea>
       <button id="btnCallSend" type="submit" class="btn btn-primary btn-sm">Gửi</button>
     </form>
 
