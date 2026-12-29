@@ -241,6 +241,8 @@ export function triggerFileDownload(filename, contentText, mime = "application/j
 }
 
 export function createVaultSession() {
+  let sessionEpoch = 0;
+  let persistChain = Promise.resolve();
   let state = {
     ephemeral: false,
     unlocked: false,
@@ -267,6 +269,7 @@ export function createVaultSession() {
       }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const derivedKey = await deriveAesKey(String(pin), salt, PBKDF2_ITERATIONS);
+      sessionEpoch += 1;
       state = {
         ephemeral: false,
         unlocked: true,
@@ -303,6 +306,20 @@ export function createVaultSession() {
       } catch {
         throw new Error("Mã PIN không chính xác hoặc tệp dữ liệu đã bị chỉnh sửa.");
       }
+      const defaultPrefs = createEmptyVaultData("").prefs;
+      const mergedPrefs = {
+        ...defaultPrefs,
+        ...(data.prefs || {}),
+        callVoice: {
+          ...defaultPrefs.callVoice,
+          ...(data.prefs?.callVoice || {}),
+          voices: {
+            ...defaultPrefs.callVoice.voices,
+            ...(data.prefs?.callVoice?.voices || {}),
+          },
+        },
+      };
+      sessionEpoch += 1;
       state = {
         ephemeral: false,
         unlocked: true,
@@ -313,16 +330,14 @@ export function createVaultSession() {
         data: {
           ...createEmptyVaultData(""),
           ...data,
-          prefs: {
-            ...createEmptyVaultData("").prefs,
-            ...(data.prefs || {}),
-          },
+          prefs: mergedPrefs,
           slots: Array.isArray(data.slots) ? data.slots : [],
         },
       };
       return state.data;
     },
     startEphemeral(apiKey = "") {
+      sessionEpoch += 1;
       state = {
         ephemeral: true,
         unlocked: true,
@@ -335,6 +350,7 @@ export function createVaultSession() {
       return state.data;
     },
     lock() {
+      sessionEpoch += 1;
       state = {
         ephemeral: false,
         unlocked: false,
@@ -345,15 +361,27 @@ export function createVaultSession() {
         data: createEmptyVaultData(""),
       };
     },
-    async persist() {
+    persist() {
+      const epoch = sessionEpoch;
       if (!state.unlocked || state.ephemeral) {
-        return false;
+        return Promise.resolve(false);
       }
-      const envelope = state.derivedKey && state.saltB64
-        ? await encryptPayloadWithKey(state.data, state.derivedKey, state.saltB64, state.iterations)
-        : await encryptPayload(state.data, state.pin);
-      await writeEncryptedVault(envelope);
-      return true;
+      const run = async () => {
+        if (!state.unlocked || state.ephemeral || epoch !== sessionEpoch) {
+          return false;
+        }
+        const envelope = state.derivedKey && state.saltB64
+          ? await encryptPayloadWithKey(state.data, state.derivedKey, state.saltB64, state.iterations)
+          : await encryptPayload(state.data, state.pin);
+        if (!state.unlocked || state.ephemeral || epoch !== sessionEpoch) {
+          return false;
+        }
+        await writeEncryptedVault(envelope);
+        return true;
+      };
+      const queued = persistChain.then(run, run);
+      persistChain = queued.catch(() => {});
+      return queued;
     },
     async exportSlot(slotObj) {
       if (state.ephemeral) {

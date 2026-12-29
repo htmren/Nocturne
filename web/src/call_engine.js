@@ -19,8 +19,68 @@ function stripMarkdownNoise(str) {
     .replace(/```/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/^\s*[-*•]\s+/gm, "")
-    .replace(/[*_`]+/g, "")
+    .replace(/[*`]+/g, "")
     .trim();
+}
+
+const CALL_JSON_KEYS_RE = /"(?:should_?answer|decline_?reason|voice_?state|call_?summary|if_?silent|hang_?up|lines|tone)"\s*:/i;
+const JSON_KV_LINE_RE = /^\s*["']?[a-zA-Z0-9_]+["']?\s*:/;
+
+function looksLikeJsonScaffolding(str) {
+  const s = String(str || "").trim();
+  if (!s) return false;
+  if (CALL_JSON_KEYS_RE.test(s)) return true;
+  if (/^\s*\{/.test(s) && /"\s*:/.test(s)) return true;
+  return false;
+}
+
+function unescapeJsonStringFragment(rawFrag) {
+  const s = String(rawFrag || "");
+  try {
+    return JSON.parse(`"${s}"`);
+  } catch {
+    return s
+      .replace(/\\n/g, " ")
+      .replace(/\\r/g, " ")
+      .replace(/\\t/g, " ")
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, "\\");
+  }
+}
+
+function extractScalarString(raw, key) {
+  const re = new RegExp(`"${key}"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"`, "i");
+  const m = raw.match(re);
+  return m ? cleanLine(unescapeJsonStringFragment(m[1]), 220) : "";
+}
+
+function extractScalarBool(raw, key) {
+  const re = new RegExp(`"${key}"\\s*:\\s*(true|false)`, "i");
+  const m = raw.match(re);
+  return m ? m[1].toLowerCase() === "true" : undefined;
+}
+
+function extractLinesArrayFromPartial(raw) {
+  const arrMatch = raw.match(/"lines"\s*:\s*\[([\s\S]*?)(?:\]|$)/i);
+  if (!arrMatch) return [];
+  const body = arrMatch[1];
+  const out = [];
+  const completeRe = /"((?:\\.|[^"\\])*)"/g;
+  let lastEnd = 0;
+  let m;
+  while ((m = completeRe.exec(body)) !== null) {
+    lastEnd = completeRe.lastIndex;
+    const cleaned = cleanLine(unescapeJsonStringFragment(m[1]), 260);
+    if (cleaned) out.push(cleaned);
+  }
+  // Support a truncated final string literal inside `"lines": [ "...`
+  const tail = body.slice(lastEnd).trim();
+  const truncMatch = tail.match(/^,?\s*"((?:\\.|[^"\\])*)$/);
+  if (truncMatch && truncMatch[1].trim().length >= 2) {
+    const cleaned = cleanLine(unescapeJsonStringFragment(truncMatch[1]), 260);
+    if (cleaned) out.push(cleaned);
+  }
+  return out.slice(0, 4);
 }
 
 function cleanLine(str, maxLen = 260) {
@@ -80,49 +140,67 @@ export function parseCallJsonResponse(rawText) {
   const end = candidate.lastIndexOf("}");
 
   if (start >= 0 && end > start) {
-    try {
-      const parsed = JSON.parse(candidate.slice(start, end + 1));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        const normalized = normalizeParsedObject(parsed);
-        if (!normalized.should_answer || normalized.lines.length > 0) {
-          return normalized;
+    const slice = candidate.slice(start, end + 1);
+    const attempts = [slice, slice.replace(/,\s*([}\]])/g, "$1")];
+    for (const jsonCandidate of attempts) {
+      try {
+        const parsed = JSON.parse(jsonCandidate);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const normalized = normalizeParsedObject(parsed);
+          if (!normalized.should_answer || normalized.lines.length > 0) {
+            return normalized;
+          }
         }
+      } catch {
+        // Try next recovery strategy
       }
-    } catch {
-      // Fall through to resilient plain-text fallback
     }
   }
 
-  // Resilient fallback: strip incomplete JSON scaffolding if truncated, else split prose
-  let fallbackText = raw;
-  const linesArrMatch = raw.match(/"lines"\s*:\s*\[([\s\S]*?)(?:\]|$)/i);
-  if (linesArrMatch) {
-    const extracted = [...linesArrMatch[1].matchAll(/"((?:\\.|[^"\\])*)"/g)]
-      .map((m) => {
-        try {
-          return JSON.parse(`"${m[1]}"`);
-        } catch {
-          return m[1];
-        }
-      })
-      .map((s) => cleanLine(s, 260))
-      .filter(Boolean)
-      .slice(0, 4);
-    if (extracted.length) {
-      return normalizeParsedObject({ should_answer: true, lines: extracted });
-    }
+  // Resilient partial JSON extraction (handles truncated streams without leaking JSON keys)
+  const partialLines = extractLinesArrayFromPartial(candidate);
+  const partialShouldAnswer = extractScalarBool(candidate, "should_answer");
+  const partialDecline = extractScalarString(candidate, "decline_reason");
+  const partialVoiceState = extractScalarString(candidate, "voice_state");
+  const partialTone = extractScalarString(candidate, "tone");
+  const partialIfSilent = extractScalarString(candidate, "if_silent");
+  const partialHangUp = extractScalarBool(candidate, "hang_up");
+  const partialSummary = extractScalarString(candidate, "call_summary");
+
+  if (partialShouldAnswer === false || partialLines.length > 0) {
+    return normalizeParsedObject({
+      should_answer: partialShouldAnswer !== false,
+      decline_reason: partialDecline,
+      voice_state: partialVoiceState,
+      lines: partialLines,
+      tone: partialTone,
+      if_silent: partialIfSilent,
+      hang_up: partialHangUp === true,
+      call_summary: partialSummary,
+    });
   }
 
-  fallbackText = stripMarkdownNoise(fallbackText);
+  // If output is truncated/malformed JSON scaffolding without dialogue lines, never leak raw keys
+  if (looksLikeJsonScaffolding(candidate)) {
+    return normalizeParsedObject({
+      should_answer: true,
+      voice_state: partialVoiceState,
+      tone: partialTone,
+      call_summary: partialSummary,
+      lines: ["...Alo? Đường truyền vừa bị nhiễu một nhịp, cậu nhắc lại được không?"],
+    });
+  }
+
+  const fallbackText = stripMarkdownNoise(candidate);
   const splitLines = fallbackText
     .split(/(?:\r?\n)+|(?<=[.!?…])\s+/)
     .map((s) => cleanLine(s, 260))
-    .filter((s) => s && !/^[{}\[\]",:]+$/.test(s))
+    .filter((s) => s && !/^[{}\[\]",:]+$/.test(s) && !JSON_KV_LINE_RE.test(s) && !CALL_JSON_KEYS_RE.test(s))
     .slice(0, 3);
 
   return normalizeParsedObject({
     should_answer: true,
-    lines: splitLines.length ? splitLines : ["...Alo? Đường truyền vừa bị nhiễu một nhịp."],
+    lines: splitLines.length ? splitLines : ["...Alo? Đường truyền vừa bị nhiễu một nhịp, cậu nhắc lại được không?"],
   });
 }
 
@@ -280,10 +358,13 @@ export function createCallEngine({
       duration_sec: state.durationSec,
       status: finalStatus,
       summary: state.summary || endReason || (finalStatus === "missed" ? "Không nhấc máy." : ""),
-      transcript: state.transcript.slice(-20).map((t) => ({
-        role: t.role === "user" ? "user" : "npc",
-        text: cleanLine(t.text, 240),
-      })),
+      transcript: state.transcript
+        .filter((t) => t && t.role !== "sys")
+        .slice(-20)
+        .map((t) => ({
+          role: t.role === "user" ? "user" : "npc",
+          text: cleanLine(t.text, 240),
+        })),
     };
 
     clearAllTimers();
@@ -391,7 +472,7 @@ export function createCallEngine({
       npcAvatar: avatar || "",
       analog: Boolean(analog),
       maxHeat: Number(maxHeat) || 0,
-      startedAtText: startedAtText || slot?.ledger?.world_state?.time_24h || "19:30",
+      startedAtText: startedAtText || slot?.ledger?.world_state?.time_24h || "08:30",
       isWaitingReply: true,
     };
 

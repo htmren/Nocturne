@@ -493,28 +493,21 @@ export const MYSTERY_SCRAPS = [
   {
     id: "scrap-a",
     code: "MẢNH #01",
+    miniLabel: "Manh mối #01",
     recoveredFrom: "GIẤY KẺ NGANG · MỰC XANH NHẠT",
     diaryLabel: "GIẤY KẺ NGANG · MỰC XANH NHẠT",
-    miniCaption: "Hai chấm chì trên gương",
+    miniCaption: "Manh mối #01",
     burnVariant: "v1",
     tiltDeg: -4.2,
-    sketchCaption: "Vài nét chì mờ vẽ vội trên góc giấy kẻ ngang",
-    sketchSvg: `<svg viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
-      <rect x="38" y="18" width="126" height="114" rx="2" stroke="#3a4861" stroke-width="1.8" opacity="0.72"/>
-      <path d="M101 18 L101 132 M38 74 L164 74" stroke="#3a4861" stroke-width="1.15" opacity="0.46"/>
-      <circle cx="84" cy="48" r="2.2" fill="#2b241d" opacity="0.78"/>
-      <circle cx="118" cy="48" r="2.2" fill="#2b241d" opacity="0.78"/>
-      <path d="M88 55 Q101 63 114 55" stroke="#2b241d" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.42"/>
-      <path d="M54 114 C51 101 56 91 59 100 C60 88 67 86 67 99 C70 89 76 92 74 105 C79 97 84 102 79 113 C82 120 75 128 66 128 C56 128 51 121 54 114 Z" stroke="#3a4861" stroke-width="1.3" opacity="0.42" fill="rgba(58,72,97,0.06)"/>
-      <path d="M122 114 C119 101 124 91 127 100 C128 88 135 86 135 99 C138 89 144 92 142 105 C147 97 152 102 147 113 C150 120 143 128 134 128 C124 128 119 121 122 114 Z" stroke="#3a4861" stroke-width="1.3" opacity="0.34" fill="rgba(58,72,97,0.05)"/>
-      <path d="M188 26 L236 26" stroke="#2b241d" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M212 26 L212 44 C212 50 205 52 205 46" stroke="#8d3b2c" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M204 72 L220 72 M207 82 L217 82" stroke="#3a4861" stroke-width="1.1" stroke-dasharray="2 3" opacity="0.38"/>
-    </svg>`,
+    photoSrc: "../assets/images/scraps/scrap_01.jpg",
+    photoKind: "photo",
+    photoTilt: -1.4,
+    photoAlt: "Ảnh chụp cũ gãy nếp ghi lại chiếc chuông gió kim loại treo ngoài hiên trước cơn mưa",
+    sketchCaption: "Ảnh chụp cũ gãy nếp — chiếc chuông gió kim loại treo ngoài hiên trước cơn mưa",
     fragments: [
-      "Hồi nhỏ tôi lấy bút chì chấm hai vết mờ lên gương để tập cười cho cân. Lớn rồi không cần vết chì nữa—ai gặp cũng khen tôi dịu dàng.",
-      "Nhà từng có một tiếng cười rất giòn, nhưng người lớn mang nó đi xa vào một buổi sáng lặng gió, rồi tháo luôn chiếc chuông ngoài hiên cho đỡ ồn. Đêm ấy tôi áp cả hai bàn tay lên cửa kính rất lâu, vậy mà mặt kính vẫn khô ráo, trong veo.",
-      "Sau này tôi quen giữ hộ những thứ khiến người khác khó ngủ. Lạ ở chỗ, ai nhờ xong cũng quay lưng đi rất nhẹ—chỉ có tay tôi là cứ lạnh thêm một bậc.",
+      "Hồi nhỏ không ai cho tôi bước vào căn phòng có kính sáng, chỉ có vài cuốn sách cũ, những cuộn phim sờn và tiếng cười giòn của người vẫn hay phối hợp thử đủ trò vụng về cùng tôi. Tôi lấy bút chì chấm hai vết mờ lên gương để tập cười cho cân—lớn rồi chẳng cần vết chì nữa, ai gặp cũng khen tôi dịu dàng.",
+      "Ngày người ấy ngã bệnh, tôi đã liều mình làm điều đầu tiên mà không có một thiết bị tử tế nào trong tay. Người lớn mang tiếng cười đó đi sau một cánh cửa khóa kín không gửi lại tin tức; sau này có thêm một lần tôi bất lực đứng nhìn người thân ra đi mà đôi tay chẳng giữ được gì.",
+      "Giờ tôi quen giữ hộ những thứ khiến người khác khó ngủ. Lạ ở chỗ, ai nhờ xong cũng quay lưng đi rất nhẹ—chỉ có tay tôi là cứ lạnh thêm một bậc, khóe mí mắt thỉnh thoảng giật khẽ và trước mắt lại thoáng choáng khi căn phòng im lặng quá lâu.",
     ],
     signatureQuote:
       "Uống hết ly nước ấm này rồi nghỉ đi, những thứ khiến em bất an tôi đều đã thu xếp ổn thỏa cả rồi. Em không cần cố nhớ xem trước đây mình từng sống thế nào đâu—từ giờ trở đi, cứ để tôi chăm là đủ.",
@@ -522,20 +515,17 @@ export const MYSTERY_SCRAPS = [
   {
     id: "scrap-b",
     code: "MẢNH #02",
+    miniLabel: "Manh mối #02",
     recoveredFrom: "GIẤY CHÉP TAY · MÉP HƠI QUĂN",
     diaryLabel: "GIẤY CHÉP TAY · MÉP HƠI QUĂN",
-    miniCaption: "Mép giấy quăn vì nóng",
+    miniCaption: "Manh mối #02",
     burnVariant: "v2",
     tiltDeg: 3.1,
-    sketchCaption: "Nét mực mảnh đều tăm tắp, trừ một góc mép quăn lại vì sức nóng",
-    sketchSvg: `<svg viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
-      <path d="M32 36 L166 36 M32 54 L158 54 M32 72 L134 72 M32 90 L146 90 M32 108 L122 108 M32 126 L104 126" stroke="#3a4861" stroke-width="1.2" opacity="0.38" stroke-linecap="round"/>
-      <path d="M26 116 C64 82 98 130 132 82 C152 54 178 44 192 74 C202 94 174 114 158 94 C142 74 168 42 208 58 C224 64 232 74 238 84" stroke="#2b241d" stroke-width="3.1" stroke-linecap="round" opacity="0.82"/>
-      <path d="M26 116 C64 82 98 130 132 82" stroke="#3a4861" stroke-width="1" stroke-linecap="round" opacity="0.46"/>
-      <path d="M204 134 C198 122 212 114 206 100 M218 138 C212 124 226 116 220 102 M232 132 C227 120 238 114 233 102" stroke="#b67c2c" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
-      <path d="M188 144 C210 130 228 118 244 98" stroke="#8d3b2c" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.68"/>
-      <path d="M214 146 C228 138 238 126 246 112" stroke="#8d3b2c" stroke-width="1.2" opacity="0.52"/>
-    </svg>`,
+    photoSrc: "../assets/images/scraps/scrap_02.jpg",
+    photoKind: "photo",
+    photoTilt: 1.2,
+    photoAlt: "Ảnh chụp cũ nhăn góc ghi lại dải lụa sẫm màu vắt ngang tờ giấy chép tay và nhành hoa khô",
+    sketchCaption: "Ảnh chụp cũ nhăn góc — dải lụa sẫm màu vắt ngang tờ giấy chép tay và nhành hoa khô",
     fragments: [
       "Lần đầu nghe người ta nhắc đến mình, giọng họ nhẹ bẫng: “Hỏng thì lau đi viết lại, có gì đâu.” Lúc ấy tôi chẳng thấy giận—tôi còn chưa hiểu rõ cảm giác tổn thương là như thế nào.",
       "Sau này có người đưa cho tôi một dải lụa tối màu, dặn rằng thứ không đổi ra giá trị được mới đáng giữ. Nhưng trí nhớ của người ấy cạn dần qua từng buổi sáng, cho đến hôm họ nhìn tôi mỉm cười lịch sự như gặp khách lạ. Tôi đứng im ngoài hiên, hai lòng bàn tay tự dưng nóng rực lên đến mức làm quăn cả mép giấy.",
@@ -547,21 +537,17 @@ export const MYSTERY_SCRAPS = [
   {
     id: "scrap-c",
     code: "MẢNH #03",
+    miniLabel: "Manh mối #03",
     recoveredFrom: "MẶT SAU GIẤY CŨ · MỰC HƠI LOANG",
     diaryLabel: "MẶT SAU GIẤY CŨ · MỰC HƠI LOANG",
-    miniCaption: "Đêm mưa sau song sắt",
+    miniCaption: "Manh mối #03",
     burnVariant: "v3",
     tiltDeg: -2.4,
-    sketchCaption: "Nét bút vội bị loang nhẹ dưới vài vệt nước mưa đã khô",
-    sketchSvg: `<svg viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
-      <path d="M24 22 L16 44 M54 16 L46 42 M92 24 L82 50 M134 18 L126 44 M178 26 L170 50 M222 18 L214 44" stroke="#3a4861" stroke-width="1.25" stroke-linecap="round" opacity="0.48"/>
-      <path d="M18 32 L144 32 M18 128 L144 128" stroke="#2b241d" stroke-width="2" stroke-linecap="round"/>
-      <path d="M36 32 L36 128 M58 32 L58 128 M80 32 L80 128 M102 32 L102 128 M124 32 L124 128" stroke="#2b241d" stroke-width="1.9" opacity="0.82"/>
-      <path d="M72 80 L94 80" stroke="#8d3b2c" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M174 88 C168 72 186 64 180 48 M192 92 C186 76 204 68 198 52 M210 88 C204 74 220 66 214 54" stroke="#b67c2c" stroke-width="1.5" stroke-linecap="round" opacity="0.68"/>
-      <rect x="168" y="102" width="58" height="24" rx="2" stroke="#3a4861" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.62"/>
-      <path d="M18 138 L242 138" stroke="#3a4861" stroke-width="1.1" opacity="0.32"/>
-    </svg>`,
+    photoSrc: "../assets/images/scraps/scrap_03.jpg",
+    photoKind: "photo",
+    photoTilt: -1.1,
+    photoAlt: "Ảnh chụp cũ rách mép ghi lại khung ảnh ba người đặt bên bậu cửa nhìn ra bến cảng",
+    sketchCaption: "Ảnh chụp cũ rách mép — khung ảnh ba người đặt bên bậu cửa nhìn ra bến cảng",
     fragments: [
       "Hồi nhỏ tôi thích nhất mùi nồi nước dùng sôi sùng sục ngoài hiên mỗi tối, cạnh những bàn tay thô ráp mà ấm sực. Tôi từng tưởng nắm chặt đến thế thì chẳng thể nào buông ra được.",
       "Thế rồi một đêm mưa lớn, tiếng ồn trên cao nuốt chửng cả giọng tôi gọi; cánh cửa sắt không nhích lấy một phân. Sau này có người hứa chia đôi nửa ổ bánh mì, nhưng sáng ra chỉ còn khoảng trống lạnh ngắt bên cạnh.",
@@ -573,26 +559,17 @@ export const MYSTERY_SCRAPS = [
   {
     id: "scrap-d",
     code: "MẢNH #04",
+    miniLabel: "Manh mối #04",
     recoveredFrom: "TỜ GẤP TƯ · NẾP SỜN TRẮNG",
     diaryLabel: "TỜ GẤP TƯ · NẾP SỜN TRẮNG",
-    miniCaption: "Mẩu giấy không đề tên",
+    miniCaption: "Manh mối #04",
     burnVariant: "v4",
     tiltDeg: 4.0,
-    sketchCaption: "Nét chì ngay ngắn, gấp đi gấp lại đến trắng cả nếp giấy",
-    sketchSvg: `<svg viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
-      <rect x="28" y="18" width="76" height="114" rx="2" stroke="#3a4861" stroke-width="1.6" opacity="0.62"/>
-      <path d="M92 64 L92 86" stroke="#3a4861" stroke-width="2" stroke-linecap="round" opacity="0.58"/>
-      <g transform="rotate(-5 66 56)">
-        <rect x="44" y="34" width="44" height="40" fill="rgba(182,124,44,0.16)" stroke="#b67c2c" stroke-width="1.5"/>
-        <circle cx="66" cy="39" r="2.1" fill="#8d3b2c"/>
-        <path d="M51 52 L81 52 M51 59 L75 59 M51 66 L67 66" stroke="#2b241d" stroke-width="1.1" opacity="0.46"/>
-      </g>
-      <path d="M126 112 L236 112" stroke="#2b241d" stroke-width="1.5" opacity="0.72"/>
-      <path d="M150 82 C150 108 212 108 212 82 Z" stroke="#2b241d" stroke-width="1.9" stroke-linejoin="round"/>
-      <path d="M156 82 L206 82" stroke="#2b241d" stroke-width="1.35"/>
-      <path d="M166 72 C163 62 172 58 168 48 M181 70 C178 58 187 54 183 42 M196 72 C193 62 202 58 198 48" stroke="#b67c2c" stroke-width="1.5" stroke-linecap="round" opacity="0.76"/>
-      <path d="M126 134 L148 134 L152 126 L156 140 L160 134 L182 134 L186 126 L190 140 L194 134 L216 134 L220 126 L224 140 L228 134 L238 134" stroke="#8d3b2c" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
-    </svg>`,
+    photoSrc: "../assets/images/scraps/scrap_04.jpg",
+    photoKind: "photo",
+    photoTilt: 1.4,
+    photoAlt: "Ảnh chụp cũ ố màu ghi lại cánh cửa tủ lạnh dán những mẩu giấy nhắc nhở viết tay",
+    sketchCaption: "Ảnh chụp cũ ố màu — cánh cửa tủ lạnh dán những mẩu giấy nhắc nhở viết tay",
     fragments: [
       "Tuổi thơ tôi phần lớn là những mẩu giấy ngắn dán trên cánh cửa lạnh: “Nhớ mang áo mưa”, “Tắt bếp rồi hãy đi”.",
       "Tối mưa năm đó, bữa ăn trên bếp vẫn còn bốc khói mà không còn ai gọi tôi xuống nữa. Sáng hôm sau tôi dậy sớm hơn hai mươi phút, chỉnh cổ áo thật phẳng rồi ra khỏi nhà đúng giờ—không dám nhăn mặt lấy một cái.",
@@ -604,22 +581,17 @@ export const MYSTERY_SCRAPS = [
   {
     id: "scrap-e",
     code: "MẢNH #05",
+    miniLabel: "Manh mối #05",
     recoveredFrom: "TRANG XÉ RỜI · GÓC CÓ VẾT XÁM",
     diaryLabel: "TRANG XÉ RỜI · GÓC CÓ VẾT XÁM",
-    miniCaption: "Mặt trời vàng còn tro",
+    miniCaption: "Manh mối #05",
     burnVariant: "v5",
     tiltDeg: -3.3,
-    sketchCaption: "Nét sáp màu trẻ con bị xé rời, một góc bám lớp tro xám",
-    sketchSvg: `<svg viewBox="0 0 260 155" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
-      <circle cx="72" cy="52" r="21" stroke="#b67c2c" stroke-width="2.4" stroke-dasharray="4 2.5" fill="rgba(182,124,44,0.12)" opacity="0.88"/>
-      <path d="M72 20 L73 10 M72 84 L71 95 M40 52 L29 51 M104 52 L116 54 M49 29 L41 21 M95 29 L104 20 M49 75 L41 84 M95 75 L103 83" stroke="#b67c2c" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M18 142 L118 82 L134 62 L198 28 L234 12" stroke="#2b241d" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
-      <path d="M118 82 L132 90 M162 46 L150 38 M198 28 L210 34" stroke="#2b241d" stroke-width="1.05" opacity="0.48"/>
-      <path d="M158 128 L158 76 L192 76 M158 102 L196 102 L196 128" stroke="#3a4861" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.56"/>
-      <ellipse cx="216" cy="86" rx="5" ry="9" stroke="#2b241d" stroke-width="1.5"/>
-      <path d="M216 95 L216 128" stroke="#2b241d" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M190 148 C206 132 222 122 246 108 L246 148 Z" fill="rgba(48,38,32,0.22)" stroke="#5c4938" stroke-width="1.1" opacity="0.65"/>
-    </svg>`,
+    photoSrc: "../assets/images/scraps/scrap_05.png",
+    photoKind: "cutout",
+    photoTilt: -1.8,
+    photoAlt: "Mảnh tranh sáp màu bị cháy dở quá nửa, mép giấy vẫn còn ám lớp tro đen",
+    sketchCaption: "Mảnh tranh sáp màu bị cháy dở quá nửa, mép giấy vẫn còn ám lớp tro đen",
     fragments: [
       "Có một buổi sáng, người thân nhất của tôi mỉm cười rất đẹp rồi hỏi xem đứa trẻ tay dính bùn này là con nhà ai. Mấy tuần sau, người ngồi đối diện bàn ăn cũng thôi không làm rơi thìa nữa—lưng thẳng tắp, còn mắt thì trong veo như nhìn xuyên qua một chiếc ghế trống.",
       "Tôi từng lén vẽ một mặt trời màu vàng nguệch ngoạc, nhưng chưa kịp khô mực đã bị đem đốt sạch. Tôi không khóc, chỉ giấu sau lưng một mảnh kính nhỏ. Lúc nó cứa vào lòng bàn tay, ít ra cảm giác nóng rát ấy không hề giả dối.",
@@ -745,14 +717,14 @@ export const LIVING_RULES = [
   {
     id: "r6",
     num: "06",
-    tag: "★ QUAN TRỌNG · BẢO MẬT",
+    tag: "◆ QUAN TRỌNG · BẢO MẬT",
     pinColor: "emerald",
     tiltDeg: 0.6,
     featured: true,
     title: "Riêng tư tuyệt đối (BYOK) & Trợ lý OOC",
     body: "Chỉ duy nhất bạn mới thấy được cuộc trò chuyện của bản thân. Cẩm nang này mở hoàn toàn không cần đăng nhập hay API Key; khi vào game, khóa API và toàn bộ lịch sử hội thoại được mã hóa cục bộ ngay trên thiết bị của bạn (.nocsave) — không gửi qua bất kỳ máy chủ trung gian nào và không ai khác đọc được. Bất cứ lúc nào muốn thử tính khả thi của công nghệ tự chế hay kế hoạch đột nhập trước khi chơi thật, hãy hỏi Trợ Lý Thế Giới OOC.",
     callout: "CHỈ MÌNH BẠN THẤY · MÃ HÓA CỤC BỘ .NOCSAVE · CÓ TRỢ LÝ OOC ĐỒNG HÀNH",
-    linkSummary: "★ Luật 06 là nền tảng an toàn nối thẳng tới [02 Thử độ khả thi công nghệ với Trợ lý OOC], [04 Lập kế hoạch né Heat] và [05 Không gian nhập vai riêng tư].",
+    linkSummary: "◆ Luật 06 là nền tảng an toàn nối thẳng tới [02 Thử độ khả thi công nghệ với Trợ lý OOC], [04 Lập kế hoạch né Heat] và [05 Không gian nhập vai riêng tư].",
   },
 ];
 

@@ -38,6 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const heroAudioBtn = document.getElementById("hero-audio-btn");
   const railAudioBtn = document.getElementById("rail-audio-btn");
 
+  const AUDIO_ICON_OFF_SVG = `<svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.8L9 13V3L5.3 6H2.5z"/><path d="M11.5 6l3 4M14.5 6l-3 4"/></svg>`;
+  const AUDIO_ICON_ON_SVG = `<svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.8L9 13V3L5.3 6H2.5z"/><path d="M11.5 5.6a3.4 3.4 0 0 1 0 4.8"/><path d="M13.2 3.8a6 6 0 0 1 0 8.4"/></svg>`;
+
   function syncAudioButtons(on) {
     [heroAudioBtn, railAudioBtn].forEach((btn) => {
       if (!btn) return;
@@ -45,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.classList.toggle("is-on", on);
       const icon = btn.querySelector(".audio-icon");
       const label = btn.querySelector(".audio-label");
-      if (icon) icon.textContent = on ? "🔊" : "🔇";
+      if (icon) icon.innerHTML = on ? AUDIO_ICON_ON_SVG : AUDIO_ICON_OFF_SVG;
       if (label) label.textContent = on ? "Âm thanh: Bật" : "Âm thanh";
     });
   }
@@ -557,6 +560,10 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
   const scrapPrevBtn = document.getElementById("scrap-prev");
   const scrapNextBtn = document.getElementById("scrap-next");
   const scrapCounterEl = document.getElementById("scrap-counter");
+  const scrapZoomModal = document.getElementById("scrap-photo-zoom");
+  const scrapZoomImg = document.getElementById("scrap-zoom-img");
+  const scrapZoomCaption = document.getElementById("scrap-zoom-caption");
+  const scrapZoomCloseBtn = document.getElementById("close-scrap-zoom");
 
   if (!dossierEl || !orbitEl || !scrapListEl) return;
 
@@ -608,7 +615,7 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
     const accessBadges = ["AUR", "MID", "UND", "ETH"]
       .map((zoneKey) => {
         const state = accessMap[zoneKey] || "no";
-        const mark = state === "ok" ? "✓" : state === "pass" ? "⏳" : "✕";
+        const mark = state === "ok" ? "✓" : state === "pass" ? "PASS" : "✕";
         return `<span class="noc-id-zone-pill is-${state}">${zoneKey} ${mark}</span>`;
       })
       .join("");
@@ -833,21 +840,22 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
   function renderHangingScraps() {
     scrapListEl.innerHTML = MYSTERY_SCRAPS.map((s, i) => {
       const guess = guessedOwners[s.id];
+      const label = s.miniLabel || s.miniCaption || s.code;
       return `
         <button type="button"
                 class="hanging-scrap${i === activeScrapIdx ? " is-inspecting" : ""}"
                 data-scrap-idx="${i}"
                 data-burn="${s.burnVariant}"
                 style="--scrap-tilt:${s.tiltDeg}deg"
-                aria-label="Soi cận cảnh ${s.code}: ${s.miniCaption}">
+                aria-label="Soi cận cảnh ${s.code}: ${label}">
           <span class="scrap-pin" aria-hidden="true"></span>
           <span class="scrap-clip" aria-hidden="true"></span>
           <span class="scrap-mini-head">
             <span class="scrap-mini-code">${s.code}</span>
             <span class="scrap-mini-dot" aria-hidden="true"></span>
           </span>
-          <span class="scrap-mini-sketch" aria-hidden="true">${s.sketchSvg}</span>
-          <span class="scrap-mini-caption">${s.miniCaption}</span>
+          <span class="scrap-mini-caption">${label}</span>
+          <span class="scrap-mini-hint">Chạm để xem</span>
           ${guess ? `<span class="scrap-mini-guess">? ${guess}</span>` : ""}
         </button>
       `;
@@ -915,6 +923,28 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
     }
   }
 
+  function openScrapZoom(s) {
+    if (!scrapZoomModal || !scrapZoomImg || !s?.photoSrc) return;
+    scrapZoomImg.src = s.photoSrc;
+    scrapZoomImg.alt = s.photoAlt || s.sketchCaption || s.code;
+    scrapZoomImg.classList.toggle("is-cutout", s.photoKind === "cutout");
+    if (scrapZoomCaption) scrapZoomCaption.textContent = s.sketchCaption || "";
+    scrapZoomModal.hidden = false;
+    scrapZoomModal.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => scrapZoomModal.classList.add("is-open"));
+    });
+    if (scrapZoomCloseBtn) scrapZoomCloseBtn.focus({ preventScroll: true });
+  }
+
+  function closeScrapZoom() {
+    if (!scrapZoomModal || scrapZoomModal.hidden) return;
+    scrapZoomModal.classList.remove("is-open");
+    scrapZoomModal.hidden = true;
+    scrapZoomModal.setAttribute("aria-hidden", "true");
+    if (scrapZoomImg) scrapZoomImg.src = "";
+  }
+
   function renderScrapModal() {
     if (!scrapCloseupEl || activeScrapIdx < 0) return;
     const s = MYSTERY_SCRAPS[activeScrapIdx];
@@ -937,8 +967,13 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
         <span class="scrap-anon-stamp">CHỦ NHÂN: ???</span>
       </header>
 
-      <figure class="scrap-sketch-frame">
-        <div class="scrap-sketch-art">${s.sketchSvg}</div>
+      <figure class="scrap-photo-wrap is-${s.photoKind || "photo"}" style="--photo-tilt:${s.photoTilt || 0}deg">
+        <button type="button" class="scrap-photo-btn" data-zoom-scrap-photo aria-label="Phóng to ảnh manh mối">
+          <span class="scrap-photo-tape tape-tl" aria-hidden="true"></span>
+          <span class="scrap-photo-tape tape-tr" aria-hidden="true"></span>
+          <img class="scrap-photo-img" src="${s.photoSrc}" alt="${s.photoAlt || s.code}" loading="lazy" decoding="async" />
+          <span class="scrap-photo-zoom-pill" aria-hidden="true">Phóng to ⤢</span>
+        </button>
         <figcaption>${s.sketchCaption}</figcaption>
       </figure>
 
@@ -977,6 +1012,11 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
       </div>
     `;
 
+    const zoomTrigger = scrapCloseupEl.querySelector("[data-zoom-scrap-photo]");
+    if (zoomTrigger) {
+      zoomTrigger.addEventListener("click", () => openScrapZoom(s));
+    }
+
     scrapCloseupEl.querySelectorAll("[data-guess-name]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const picked = btn.dataset.guessName;
@@ -1011,6 +1051,7 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
   }
 
   function closeScrapModal() {
+    closeScrapZoom();
     if (!scrapModal || scrapModal.hidden) return;
     scrapModal.classList.remove("is-open");
     scrapModal.hidden = true;
@@ -1025,6 +1066,7 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
 
   function stepScrap(delta) {
     if (activeScrapIdx < 0) return;
+    closeScrapZoom();
     activeScrapIdx = (activeScrapIdx + delta + MYSTERY_SCRAPS.length) % MYSTERY_SCRAPS.length;
     if (typeof onPageTurn === "function") onPageTurn();
     renderHangingScraps();
@@ -1051,6 +1093,13 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
   if (scrapCloseBtn) scrapCloseBtn.addEventListener("click", closeScrapModal);
   if (scrapPrevBtn) scrapPrevBtn.addEventListener("click", () => stepScrap(-1));
   if (scrapNextBtn) scrapNextBtn.addEventListener("click", () => stepScrap(1));
+  if (scrapZoomModal) {
+    scrapZoomModal.querySelectorAll("[data-close-scrap-zoom]").forEach((el) => {
+      el.addEventListener("click", closeScrapZoom);
+    });
+  }
+  if (scrapZoomCloseBtn) scrapZoomCloseBtn.addEventListener("click", closeScrapZoom);
+  if (scrapZoomImg) scrapZoomImg.addEventListener("click", closeScrapZoom);
 
   // Keyboard navigation for both modal scraps and Cast dossiers
   if (sectionEl && typeof IntersectionObserver !== "undefined") {
@@ -1064,6 +1113,13 @@ function initCastBookSection({ onPageTurn, onCardFlip } = {}) {
   }
 
   document.addEventListener("keydown", (e) => {
+    if (scrapZoomModal && !scrapZoomModal.hidden) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeScrapZoom();
+      }
+      return;
+    }
     if (scrapModal && !scrapModal.hidden) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -1405,7 +1461,7 @@ function initPortalIdCard({ onCardFlip } = {}) {
       pronouns: "Tùy chọn khi đăng ký",
       residenceDistrict: "Midtown",
       currentDistrict: "Midtown",
-      locationId: "MID-05",
+      locationId: "MID-06",
       occupation: "Cư dân mới Nocturne",
       linkStatus,
       avatarUrl: null,

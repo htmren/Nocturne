@@ -183,6 +183,29 @@ a {
     inset 0 1px 0 rgba(255, 255, 255, 0.52),
     0 0 20px color-mix(in srgb, var(--accent) 28%, transparent);
 }
+.guide-svg-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.guide-svg-icon.is-xs {
+  width: 12px;
+  height: 12px;
+}
+.audio-icon,
+.lite-icon,
+.rail-open-icon,
+.clock-cue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .rail-open-icon {
   font-size: 0.84rem;
   line-height: 1;
@@ -502,6 +525,7 @@ body.is-zero-blackout .mobile-bar {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.45rem;
   width: 100%;
   padding: 0.62rem 0.8rem;
   border-radius: 11px;
@@ -2548,21 +2572,19 @@ body.is-zero-blackout .mobile-bar {
   background: #8d3b2c;
   opacity: 0.72;
 }
-.scrap-mini-sketch {
-  display: block;
-  height: 36px;
-  opacity: 0.86;
-  mix-blend-mode: multiply;
-}
-.scrap-mini-sketch svg {
-  width: 100%;
-  height: 100%;
-}
 .scrap-mini-caption {
-  font-size: 0.67rem;
-  font-weight: 600;
-  line-height: 1.2;
+  margin-top: 0.14rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
   color: #36281c;
+}
+.scrap-mini-hint {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  color: #6f563d;
+  opacity: 0.88;
 }
 .scrap-mini-guess {
   align-self: flex-start;
@@ -3064,32 +3086,168 @@ body.is-zero-blackout .mobile-bar {
   opacity: 0.88;
 }
 
-.scrap-sketch-frame {
+.scrap-photo-wrap {
+  --photo-tilt: -1deg;
   position: relative;
-  margin: 0.95rem 0 0.85rem;
-  padding: 0.65rem 0.75rem 0.5rem;
-  border: 1px solid rgba(58, 38, 18, 0.26);
-  border-radius: 4px;
-  background: rgba(255, 248, 232, 0.22);
-  box-shadow: inset 0 0 18px rgba(72, 44, 18, 0.12);
+  margin: 1.15rem auto 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
 }
-.scrap-sketch-art {
-  width: 100%;
-  max-height: 170px;
-  mix-blend-mode: multiply;
+.scrap-photo-btn {
+  position: relative;
+  display: inline-block;
+  max-width: min(470px, 94%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  transform: rotate(var(--photo-tilt));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
 }
-.scrap-sketch-art svg {
+.scrap-photo-btn:hover,
+.scrap-photo-btn:focus-visible {
+  transform: rotate(0deg) scale(1.02);
+  outline: none;
+}
+.scrap-photo-img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 162px;
+  max-height: 310px;
+  object-fit: contain;
+  border-radius: 2px;
+  filter: drop-shadow(0 8px 18px rgba(24, 12, 4, 0.52)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.34));
 }
-.scrap-sketch-frame figcaption {
-  margin-top: 0.35rem;
+.scrap-photo-wrap.is-cutout .scrap-photo-img {
+  max-height: 300px;
+  filter: drop-shadow(0 10px 20px rgba(20, 10, 4, 0.6)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.38));
+}
+.scrap-photo-tape {
+  position: absolute;
+  z-index: 3;
+  width: 72px;
+  height: 21px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(244, 234, 208, 0.72) 0%,
+    rgba(229, 214, 178, 0.58) 55%,
+    rgba(218, 199, 158, 0.66) 100%
+  );
+  border: 1px solid rgba(138, 114, 78, 0.28);
+  box-shadow:
+    0 2px 6px rgba(28, 16, 6, 0.26),
+    inset 0 1px 0 rgba(255, 252, 244, 0.55);
+  clip-path: polygon(2% 0, 98% 2%, 100% 34%, 97% 68%, 99% 100%, 3% 98%, 0 64%, 2% 28%);
+}
+.scrap-photo-tape.tape-tl {
+  top: -8px;
+  left: -14px;
+  transform: rotate(-32deg);
+}
+.scrap-photo-tape.tape-tr {
+  top: -8px;
+  right: -14px;
+  transform: rotate(28deg);
+}
+.scrap-photo-wrap.is-cutout .scrap-photo-tape.tape-tl {
+  top: 8%;
+  left: -1.5%;
+  width: 82px;
+  height: 22px;
+  transform: rotate(-36deg);
+}
+.scrap-photo-wrap.is-cutout .scrap-photo-tape.tape-tr {
+  display: none;
+}
+.scrap-photo-zoom-pill {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(18, 12, 8, 0.78);
+  border: 1px solid rgba(255, 232, 196, 0.34);
+  color: #f6e7cb;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+.scrap-photo-btn:hover .scrap-photo-zoom-pill,
+.scrap-photo-btn:focus-visible .scrap-photo-zoom-pill {
+  opacity: 1;
+}
+.scrap-photo-wrap figcaption {
+  max-width: min(460px, 92%);
   text-align: center;
   font-size: 0.72rem;
   font-style: italic;
+  line-height: 1.4;
   color: #5c4530;
+}
+
+/* Zoom Lightbox for Scrap Photos (solid dark overlay, no heavy backdrop-filter) */
+.scrap-photo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.4rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.scrap-photo-zoom[hidden] {
+  display: none;
+}
+.scrap-photo-zoom.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.scrap-photo-zoom-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 5, 10, 0.94);
+}
+.scrap-photo-zoom-stage {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: min(960px, 94vw);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+.scrap-photo-zoom-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92dvh - 56px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  cursor: zoom-out;
+  border-radius: 3px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+.scrap-photo-zoom-stage img.is-cutout {
+  box-shadow: none;
+  filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.85));
+}
+.scrap-photo-zoom-stage figcaption {
+  max-width: 68ch;
+  text-align: center;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #e8dac0;
 }
 
 .scrap-diary-body {

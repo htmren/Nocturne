@@ -23,7 +23,7 @@
 
   <!-- Nút mở nhanh thanh điều hướng nổi (Desktop — mặc định thu gọn để xem toàn màn hình) -->
   <button type="button" id="rail-open-btn" class="rail-open-btn" aria-expanded="false" aria-controls="guide-rail" aria-label="Mở mục lục cẩm nang">
-    <span class="rail-open-icon" aria-hidden="true">☰</span>
+    <span class="rail-open-icon" aria-hidden="true"><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7.5"/></svg></span>
     <span class="rail-open-dot" aria-hidden="true"></span>
     <span id="rail-pill-label" class="rail-open-label">Mục lục</span>
     <span id="rail-pill-alt" class="rail-open-alt">+2,100m</span>
@@ -56,48 +56,48 @@
     <nav class="rail-nav">
       <a href="#sec-hero" class="rail-link is-active" data-nav-target="sec-hero">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>01 · Mở màn</span>
+        <span>01 · Nocturne 2189</span>
       </a>
       <a href="#sec-floors" class="rail-link" data-nav-target="sec-floors">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>02 · 5 Đặc khu</span>
+        <span>02 · Phân tầng đô thị</span>
       </a>
       <a href="#sec-atlas" class="rail-link" data-nav-target="sec-atlas">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>03 · Bản đồ</span>
+        <span>03 · Bản đồ Nocturne</span>
       </a>
       <a href="#sec-neural" class="rail-link" data-nav-target="sec-neural">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>04 · Neural Link</span>
+        <span>04 · Phân hạng Neural Link</span>
       </a>
       <a href="#sec-cast" class="rail-link" data-nav-target="sec-cast">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>05 · Hồ sơ mở</span>
+        <span>05 · Hồ sơ nhân vật</span>
       </a>
       <a href="#sec-heat" class="rail-link" data-nav-target="sec-heat">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>06 · Thang Heat</span>
+        <span>06 · Chỉ số truy vết Heat</span>
       </a>
       <a href="#sec-rules" class="rail-link" data-nav-target="sec-rules">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>07 · Luật sống</span>
+        <span>07 · Luật sống tại Nocturne</span>
       </a>
       <a href="#sec-portal" class="rail-link" data-nav-target="sec-portal">
         <span class="rail-dot" aria-hidden="true"></span>
-        <span>08 · Cổng vào</span>
+        <span>08 · Cấp thẻ công dân</span>
       </a>
     </nav>
 
     <div class="rail-foot">
       <button type="button" id="rail-audio-btn" class="rail-audio-btn" aria-pressed="false" title="Bật/tắt âm thanh mưa đêm">
-        <span class="audio-icon" aria-hidden="true">🔇</span>
+        <span class="audio-icon" aria-hidden="true"><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.8L9 13V3L5.3 6H2.5z"/><path d="M11.5 6l3 4M14.5 6l-3 4"/></svg></span>
         <span class="audio-label">Âm thanh</span>
       </button>
       <button type="button" id="rail-lite-btn" class="rail-audio-btn" aria-pressed="false" title="Bật/tắt chế độ nhẹ giảm tải đồ họa">
-        <span class="lite-icon" aria-hidden="true">⚡</span>
+        <span class="lite-icon" aria-hidden="true"><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.75L3.75 9h4L7 14.25 12.25 7h-4L9 1.75z"/></svg></span>
         <span class="lite-label">Chế độ nhẹ</span>
       </button>
-      <a href="../index.html" class="rail-cta">Vào Nocturne ▶</a>
+      <a href="../index.html" class="rail-cta"><span>Vào Nocturne</span><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg></a>
     </div>
   </aside>
 
@@ -116,16 +116,16 @@
         <button type="button" id="mobile-nav-close" class="drawer-close-btn" aria-label="Đóng mục lục">✕</button>
       </div>
       <nav class="mobile-drawer-nav">
-        <a href="#sec-hero" class="rail-link is-active" data-nav-target="sec-hero"><span class="rail-dot"></span><span>01 · Mở màn</span></a>
-        <a href="#sec-floors" class="rail-link" data-nav-target="sec-floors"><span class="rail-dot"></span><span>02 · 5 Đặc khu</span></a>
-        <a href="#sec-atlas" class="rail-link" data-nav-target="sec-atlas"><span class="rail-dot"></span><span>03 · Bản đồ &amp; Kính quét</span></a>
-        <a href="#sec-neural" class="rail-link" data-nav-target="sec-neural"><span class="rail-dot"></span><span>04 · Neural Link</span></a>
-        <a href="#sec-cast" class="rail-link" data-nav-target="sec-cast"><span class="rail-dot"></span><span>05 · Sổ hồ sơ 5 nhân vật</span></a>
-        <a href="#sec-heat" class="rail-link" data-nav-target="sec-heat"><span class="rail-dot"></span><span>06 · Thang truy vết Heat</span></a>
-        <a href="#sec-rules" class="rail-link" data-nav-target="sec-rules"><span class="rail-dot"></span><span>07 · Luật sống ở Nocturne</span></a>
-        <a href="#sec-portal" class="rail-link" data-nav-target="sec-portal"><span class="rail-dot"></span><span>08 · Cổng vào thành phố</span></a>
+        <a href="#sec-hero" class="rail-link is-active" data-nav-target="sec-hero"><span class="rail-dot"></span><span>01 · Nocturne 2189</span></a>
+        <a href="#sec-floors" class="rail-link" data-nav-target="sec-floors"><span class="rail-dot"></span><span>02 · Phân tầng đô thị</span></a>
+        <a href="#sec-atlas" class="rail-link" data-nav-target="sec-atlas"><span class="rail-dot"></span><span>03 · Bản đồ Nocturne</span></a>
+        <a href="#sec-neural" class="rail-link" data-nav-target="sec-neural"><span class="rail-dot"></span><span>04 · Phân hạng Neural Link</span></a>
+        <a href="#sec-cast" class="rail-link" data-nav-target="sec-cast"><span class="rail-dot"></span><span>05 · Hồ sơ nhân vật</span></a>
+        <a href="#sec-heat" class="rail-link" data-nav-target="sec-heat"><span class="rail-dot"></span><span>06 · Chỉ số truy vết Heat</span></a>
+        <a href="#sec-rules" class="rail-link" data-nav-target="sec-rules"><span class="rail-dot"></span><span>07 · Luật sống tại Nocturne</span></a>
+        <a href="#sec-portal" class="rail-link" data-nav-target="sec-portal"><span class="rail-dot"></span><span>08 · Cấp thẻ công dân</span></a>
       </nav>
-      <a href="../index.html" class="rail-cta drawer-cta">Vào Nocturne ▶</a>
+      <a href="../index.html" class="rail-cta drawer-cta"><span>Vào Nocturne</span><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg></a>
     </div>
   </div>
 
@@ -146,14 +146,14 @@
             <span class="sync-dot" aria-hidden="true"></span>
             <span id="hero-clock-state" class="clock-state">EVE SYNC</span>
             <span id="hero-clock-time" class="clock-time">23:59:50</span>
-            <span class="clock-cue" aria-hidden="true">↻</span>
+            <span class="clock-cue" aria-hidden="true"><svg class="guide-svg-icon is-xs" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.35-3.42"/><path d="M13 2.75v2.75h-2.75"/></svg></span>
           </button>
           <button type="button" id="hero-audio-btn" class="hero-audio-btn" aria-pressed="false" title="Bật/tắt âm thanh mưa đêm &amp; hiệu ứng 00:00:00">
-            <span class="audio-icon" aria-hidden="true">🔇</span>
+            <span class="audio-icon" aria-hidden="true"><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.8L9 13V3L5.3 6H2.5z"/><path d="M11.5 6l3 4M14.5 6l-3 4"/></svg></span>
             <span class="audio-label">Âm thanh</span>
           </button>
           <button type="button" id="hero-lite-btn" class="hero-audio-btn" aria-pressed="false" title="Bật/tắt chế độ nhẹ giảm tải đồ họa">
-            <span class="lite-icon" aria-hidden="true">⚡</span>
+            <span class="lite-icon" aria-hidden="true"><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.75L3.75 9h4L7 14.25 12.25 7h-4L9 1.75z"/></svg></span>
             <span class="lite-label">Chế độ nhẹ</span>
           </button>
         </div>
@@ -195,8 +195,8 @@
 
         <div class="floors-overlay">
           <header class="floors-header" data-reveal>
-            <span class="section-kicker">MÀN 02 · THANG MÁY ĐÔ THỊ</span>
-            <h2 class="section-title">5 Tầng Đặc Khu</h2>
+            <span class="section-kicker">TRỤC CAO ĐỘ · +2,100M → ∞</span>
+            <h2 class="section-title">Phân tầng đô thị</h2>
           </header>
 
           <article id="floor-panel" class="glass-card floor-panel" data-reveal data-reveal-delay="1" aria-live="polite"></article>
@@ -217,8 +217,8 @@
       <div class="section-shell">
         <header class="section-head-split" data-reveal>
           <div>
-            <span class="section-kicker">MÀN 03 · ĐỊA LÝ &amp; KÍNH QUÉT</span>
-            <h2 class="section-title">Nocturne Hidden Atlas</h2>
+            <span class="section-kicker">HỆ TỌA ĐỘ HẢI LƯU · 2189</span>
+            <h2 class="section-title">Bản đồ Nocturne</h2>
             <p class="section-lead">Rê chuột (máy tính) hoặc chạm trực tiếp vào 5 ghim đặc khu để soi sáng từng vùng đất trên bản đồ hải lưu 2189.</p>
           </div>
           <button type="button" id="open-atlas-lightbox" class="btn-glass">Xem toàn bản đồ ⤢</button>
@@ -243,8 +243,8 @@
     <section id="sec-neural" class="guide-section neural-section" aria-label="4 phân hạng Neural Link">
       <div class="section-shell">
         <header class="section-head" data-reveal>
-          <span class="section-kicker">MÀN 04 · THỊ GIÁC &amp; CÁI GIÁ CÔNG NGHỆ</span>
-          <h2 class="section-title">1 Góc Phố · 4 Cách Nhìn</h2>
+          <span class="section-kicker">HẠ TẦNG CẤY GHÉP · EVE NET</span>
+          <h2 class="section-title">Phân hạng Neural Link</h2>
           <p class="section-lead">Cùng một đêm mưa ở Grand Harbor — nhưng thứ bạn nhìn thấy, quyền đi lại và dấu vết để lại hoàn toàn khác nhau tùy chip cấy ghép.</p>
         </header>
 
@@ -275,8 +275,8 @@
     <section id="sec-cast" class="guide-section cast-section desk-section" aria-label="Bảng chứng cứ và vòng thẻ ID 5 nhân vật chính">
       <div class="section-shell cast-section-shell">
         <header class="section-head" data-reveal>
-          <span class="section-kicker">MÀN 05 · BẢNG CHỨNG CỨ &amp; THẺ ID</span>
-          <h2 class="section-title">5 Con Người Trung Tâm</h2>
+          <span class="section-kicker">LƯU TRỮ CÔNG KHAI · NSAT</span>
+          <h2 class="section-title">Hồ sơ nhân vật</h2>
           <p class="section-lead">Ở giữa là thẻ công dân 3D có thể nghiêng theo con trỏ và lật mặt sau niêm phong. Bên phải là vòng chọn thẻ ID; bên trái là 5 mảnh giấy cháy xém vô danh đã xáo trộn thứ tự — để bạn tự suy đoán góc khuất và câu nói đặc trưng của từng người trước khi bước vào Nocturne.</p>
         </header>
 
@@ -343,8 +343,8 @@
       <div class="section-shell">
         <header class="section-head-split" data-reveal>
           <div>
-            <span class="section-kicker">MÀN 06 · HỆ QUẢ HÀNH ĐỘNG</span>
-            <h2 class="section-title">Thang Truy Vết Heat (0 → 5)</h2>
+            <span class="section-kicker">MẠNG LƯỚI GIÁM SÁT · BDC</span>
+            <h2 class="section-title">Chỉ số truy vết Heat</h2>
             <p class="section-lead">Không có bức tường vô hình chặn bạn — nhưng mọi câu hỏi quá sâu đều khiến thành phố bắt đầu để mắt đến bạn.</p>
           </div>
           <span id="heat-active-badge" class="heat-active-badge">MỨC 0/5 · Bình thường</span>
@@ -363,8 +363,8 @@
     <section id="sec-rules" class="guide-section rules-section desk-section" aria-label="Bảng luật sống ở Nocturne">
       <div class="section-shell rules-section-shell">
         <header class="section-head" data-reveal>
-          <span class="section-kicker">MÀN 07 · BẢNG GHIM LUẬT SỐNG</span>
-          <h2 class="section-title">Luật Sống Ở Nocturne</h2>
+          <span class="section-kicker">HIẾN CHƯƠNG 2118 · THÔNG CÁO CÔNG KHAI</span>
+          <h2 class="section-title">Luật sống tại Nocturne</h2>
           <p class="section-lead">6 nguyên tắc đan xen thành mạng nhân–quả của thành phố. Rê chuột hoặc bấm vào từng thẻ ghim để xem những sợi dây liên kết chúng với nhau — đặc biệt lưu ý thẻ #06 về quyền riêng tư và Trợ lý OOC.</p>
         </header>
 
@@ -396,8 +396,8 @@
       <div class="portal-glow" aria-hidden="true"></div>
       <div class="section-shell portal-shell">
         <header class="section-head portal-head" data-reveal>
-          <span class="section-kicker">MÀN 08 · CẤP THẺ CÔNG DÂN</span>
-          <h2 class="section-title">Cổng Vào Nocturne</h2>
+          <span class="section-kicker">THỦ TỤC NHẬP CẢNH · NSAT</span>
+          <h2 class="section-title">Cấp thẻ công dân</h2>
           <p class="section-lead">Di chuyển chuột để nghiêng thẻ 3D hoặc bấm trực tiếp để lật mặt sau. Thẻ thật của bạn sẽ được cấp ngay khi bước vào thành phố.</p>
         </header>
 
@@ -415,7 +415,7 @@
             <span class="privacy-pill">Mã hóa cục bộ · Không máy chủ trung gian</span>
           </div>
           <p class="portal-copy">Không gian nhập vai khoa học viễn tưởng, trinh thám và lãng mạn trưởng thành đa giới tính. Hãy chuẩn bị khóa API của riêng bạn khi sẵn sàng trò chuyện — toàn bộ hội thoại chỉ tồn tại trên thiết bị của bạn.</p>
-          <a href="../index.html" class="btn-primary-glow portal-enter-btn">Vào Nocturne ▶</a>
+          <a href="../index.html" class="btn-primary-glow portal-enter-btn"><span>Vào Nocturne</span><svg class="guide-svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg></a>
         </div>
       </div>
     </section>
@@ -446,6 +446,16 @@
         <button type="button" id="scrap-next" class="btn-glass">Mảnh sau →</button>
       </div>
     </div>
+  </div>
+
+  <!-- Phóng to ảnh đính kèm trong mảnh giấy -->
+  <div id="scrap-photo-zoom" class="scrap-photo-zoom" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Phóng to ảnh manh mối">
+    <div class="scrap-photo-zoom-backdrop" data-close-scrap-zoom></div>
+    <figure class="scrap-photo-zoom-stage">
+      <button type="button" id="close-scrap-zoom" class="scrap-close-btn" aria-label="Đóng ảnh phóng to">✕</button>
+      <img id="scrap-zoom-img" src="" alt="" />
+      <figcaption id="scrap-zoom-caption"></figcaption>
+    </figure>
   </div>
 
   <script type="module" src="./js/main.js"></script>

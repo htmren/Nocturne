@@ -73,19 +73,22 @@
   <!-- 2. MULTI-SLOT MANAGER (Trang giới thiệu tách riêng tại ./guide/index.html) -->
   <section id="view-slots" class="screen">
     <header class="topbar">
-      <div class="brand">NOCTURNE <span class="brand-dim">// HỒ SƠ</span></div>
+      <div class="brand-group">
+        <div class="brand">NOCTURNE</div>
+        <button id="btnSlotsWelcome" type="button" class="brand-guide-link" title="Mở Cẩm nang thế giới">Cẩm nang ↗</button>
+      </div>
       <div class="topbar-actions">
-        <button id="btnSlotsWelcome" type="button" class="btn btn-ghost btn-sm">Cẩm nang thế giới ↗</button>
-        <button id="btnSlotsDemo" type="button" class="btn btn-secondary btn-sm">Tạo nhanh hồ sơ xem trước</button>
-        <button id="btnSlotsImport" type="button" class="btn btn-ghost btn-sm">Nhập .nocsave</button>
-        <button id="btnSlotsSettings" type="button" class="btn btn-ghost btn-sm">Cài đặt</button>
-        <button id="btnSlotsNew" type="button" class="btn btn-primary btn-sm">+ Tạo MC mới</button>
+        <button id="btnSlotsSettings" type="button" class="btn btn-ghost btn-sm" title="Cài đặt" aria-label="Cài đặt">⚙</button>
       </div>
     </header>
     <input id="slotsImportFile" type="file" accept=".nocsave,.json" class="hidden" />
     <main class="slots-main">
       <h1>Quản lý hồ sơ công dân</h1>
       <p class="muted">Mỗi hồ sơ lưu độc lập dòng thời gian, bản đồ quan hệ 5D, mức truy vết Heat và lịch sử trò chuyện.</p>
+      <div class="slots-action-row">
+        <button id="btnSlotsNew" type="button" class="btn btn-primary btn-sm">+ Tạo MC mới</button>
+        <button id="btnSlotsDemo" type="button" class="btn btn-secondary btn-sm">Xem trước</button>
+      </div>
       <div id="slotList" class="slot-grid"></div>
     </main>
   </section>
@@ -163,7 +166,7 @@
             </div>
             <div class="field">
               <label for="obPresentation">Khí chất / ấn tượng ban đầu</label>
-              <textarea id="obPresentation" rows="2" maxlength="200" placeholder="VD: Kín đáo, lạnh nhẹ lúc mới gặp nhưng ánh mắt rất tỉnh và biết lắng nghe."></textarea>
+              <textarea id="obPresentation" rows="2" maxlength="450" placeholder="VD: Kín đáo, lạnh nhẹ lúc mới gặp nhưng ánh mắt rất tỉnh và biết lắng nghe."></textarea>
             </div>
           </div>
 
@@ -177,19 +180,19 @@
             <div class="ob-card-grid">
               <div class="field ob-subcard">
                 <label for="obAppBuild">Vóc dáng &amp; chiều cao</label>
-                <textarea id="obAppBuild" rows="3" maxlength="260" placeholder="VD: Cao khoảng 1m72, vai gọn, bước đi chậm rãi nhưng chắc chắn."></textarea>
+                <textarea id="obAppBuild" rows="3" maxlength="550" placeholder="VD: Cao khoảng 1m72, vai gọn, bước đi chậm rãi nhưng chắc chắn."></textarea>
               </div>
               <div class="field ob-subcard">
                 <label for="obAppFace">Gương mặt, tóc &amp; ánh mắt</label>
-                <textarea id="obAppFace" rows="3" maxlength="300" placeholder="VD: Tóc đen cắt ngắn ngang gáy, ánh mắt xám tro hay nhìn thẳng khi hỏi chuyện."></textarea>
+                <textarea id="obAppFace" rows="3" maxlength="600" placeholder="VD: Tóc đen cắt ngắn ngang gáy, ánh mắt xám tro hay nhìn thẳng khi hỏi chuyện."></textarea>
               </div>
               <div class="field ob-subcard">
                 <label for="obAppStyle">Trang phục &amp; mùi hương</label>
-                <textarea id="obAppStyle" rows="3" maxlength="260" placeholder="VD: Áo khoác tối màu nhiều túi, mùi trà rang lẫn nhựa thông hàn mạch."></textarea>
+                <textarea id="obAppStyle" rows="3" maxlength="550" placeholder="VD: Áo khoác tối màu nhiều túi, mùi trà rang lẫn nhựa thông hàn mạch."></textarea>
               </div>
               <div class="field ob-subcard">
                 <label for="obAppManner">Ngôn ngữ cơ thể &amp; thói quen</label>
-                <textarea id="obAppManner" rows="3" maxlength="260" placeholder="VD: Hay xoay nhẹ chiếc nhẫn cũ khi suy nghĩ, ngồi sát góc kính."></textarea>
+                <textarea id="obAppManner" rows="3" maxlength="550" placeholder="VD: Hay xoay nhẹ chiếc nhẫn cũ khi suy nghĩ, ngồi sát góc kính."></textarea>
               </div>
             </div>
 
@@ -201,7 +204,7 @@
               <div class="ob-collapse-body">
                 <div class="field">
                   <label for="obAppExtra">Giọng nói, phụ kiện nhỏ hoặc điểm thu hút riêng</label>
-                  <textarea id="obAppExtra" rows="2" maxlength="220" placeholder="VD: Giọng trầm nhẹ khi nói nhỏ, hay đeo tai nghe một bên dây đồng."></textarea>
+                  <textarea id="obAppExtra" rows="2" maxlength="550" placeholder="VD: Giọng trầm nhẹ khi nói nhỏ, hay đeo tai nghe một bên dây đồng."></textarea>
                 </div>
               </div>
             </details>
@@ -226,15 +229,15 @@
               <div class="ob-collapse-body stack-sm">
                 <div class="field">
                   <label for="obPersCore">Nét tính cách cốt lõi</label>
-                  <textarea id="obPersCore" rows="2" maxlength="260" placeholder="VD: Điềm tĩnh, quan sát kỹ, hiếm khi nổi nóng nhưng nhớ rất dai."></textarea>
+                  <textarea id="obPersCore" rows="2" maxlength="550" placeholder="VD: Điềm tĩnh, quan sát kỹ, hiếm khi nổi nóng nhưng nhớ rất dai."></textarea>
                 </div>
                 <div class="field">
                   <label for="obPersHabits">Thói quen đời thường</label>
-                  <textarea id="obPersHabits" rows="2" maxlength="260" placeholder="VD: Thích cà phê đen nguội, ghét nơi ồn sáng gắt, hay đi bộ nghe mưa khi mệt."></textarea>
+                  <textarea id="obPersHabits" rows="2" maxlength="550" placeholder="VD: Thích cà phê đen nguội, ghét nơi ồn sáng gắt, hay đi bộ nghe mưa khi mệt."></textarea>
                 </div>
                 <div class="field">
                   <label for="obPersLimits">Ranh giới cá nhân / điều khiến phòng vệ</label>
-                  <textarea id="obPersLimits" rows="2" maxlength="260" placeholder="VD: Không thích bị chạm vào gáy bất ngờ hoặc bị áp đặt lựa chọn."></textarea>
+                  <textarea id="obPersLimits" rows="2" maxlength="550" placeholder="VD: Không thích bị chạm vào gáy bất ngờ hoặc bị áp đặt lựa chọn."></textarea>
                 </div>
               </div>
             </details>
@@ -290,7 +293,7 @@
                 <label for="obOccupation">Nghề nghiệp đời thường</label>
                 <button type="button" class="hint-toggle-btn" data-toggle-drawer="obJobDrawer" aria-expanded="false">Gợi ý ▾</button>
               </div>
-              <textarea id="obOccupation" rows="2" maxlength="120" placeholder="VD: Thợ sửa băng analog / Sinh viên / Nhà báo tự do / Chuyên viên phục chế dữ liệu"></textarea>
+              <textarea id="obOccupation" rows="2" maxlength="200" placeholder="VD: Thợ sửa băng analog / Sinh viên / Nhà báo tự do / Chuyên viên phục chế dữ liệu"></textarea>
               <div id="obJobDrawer" class="chip-drawer hidden">
                 <div class="chip-row" id="obJobChips"></div>
               </div>
@@ -307,7 +310,7 @@
                     <label for="obBackground">Ghi chú xuất thân ([PLAYER_CLAIMED])</label>
                     <button type="button" id="btnTplBackground" class="hint-toggle-btn">+ Mẫu khung</button>
                   </div>
-                  <textarea id="obBackground" rows="4" maxlength="800" placeholder="Kể ngắn gọn về gia đình, nếp sinh hoạt hằng ngày hoặc một người quen đời thường..."></textarea>
+                  <textarea id="obBackground" rows="4" maxlength="2000" placeholder="Kể ngắn gọn về gia đình, nếp sinh hoạt hằng ngày hoặc một người quen đời thường..."></textarea>
                 </div>
               </div>
             </details>
@@ -325,11 +328,11 @@
                 </div>
                 <div class="field">
                   <label for="obTechDesc">Công dụng &amp; cách hoạt động</label>
-                  <textarea id="obTechDesc" rows="3" maxlength="400" placeholder="VD: Giúp nhìn thấy vệt sóng lạ trong bán kính 5m."></textarea>
+                  <textarea id="obTechDesc" rows="3" maxlength="750" placeholder="VD: Giúp nhìn thấy vệt sóng lạ trong bán kính 5m."></textarea>
                 </div>
                 <div class="field">
                   <label for="obTechLimit">Giới hạn / nhược điểm / cái giá</label>
-                  <textarea id="obTechLimit" rows="3" maxlength="400" placeholder="VD: Pin chỉ trụ 15 phút, dùng lâu gây nhức mắt và dễ bị BDC bắt sóng."></textarea>
+                  <textarea id="obTechLimit" rows="3" maxlength="750" placeholder="VD: Pin chỉ trụ 15 phút, dùng lâu gây nhức mắt và dễ bị BDC bắt sóng."></textarea>
                 </div>
               </div>
             </details>
@@ -344,11 +347,11 @@
             <div id="obLinkCards" class="link-grid"></div>
             <div class="field">
               <label for="obManifest">Biểu hiện bất thường bạn hay gặp</label>
-              <textarea id="obManifest" rows="3" maxlength="350" placeholder="VD: Mỗi khi đứng gần thiết bị hỏng ở tầng hầm, màn hình luôn chớp dãy số 00:00:00 trong 1 giây."></textarea>
+              <textarea id="obManifest" rows="3" maxlength="600" placeholder="VD: Mỗi khi đứng gần thiết bị hỏng ở tầng hầm, màn hình luôn chớp dãy số 00:00:00 trong 1 giây."></textarea>
             </div>
             <div class="field">
               <label for="obHypothesis">Giả thuyết hiện tại của bạn ([PLAYER_CLAIMED])</label>
-              <textarea id="obHypothesis" rows="3" maxlength="350" placeholder="VD: Chắc do nhiễu điện cục bộ ở khu nhà cũ — hoặc ai đó đang cố che giấu đường truyền ngầm."></textarea>
+              <textarea id="obHypothesis" rows="3" maxlength="600" placeholder="VD: Chắc do nhiễu điện cục bộ ở khu nhà cũ — hoặc ai đó đang cố che giấu đường truyền ngầm."></textarea>
             </div>
           </div>
 
@@ -412,24 +415,15 @@
         <div class="loc-badge">
           <span class="dot-accent"></span>
           <span id="hudDistrictLabel">MIDTOWN</span>
-          <span class="mono-dim" id="hudLocationId">MID-05</span>
+          <span class="mono-dim" id="hudLocationId">MID-06</span>
         </div>
-      </div>
-      <div class="topbar-stats mono">
-        <span id="hudClock">T2, 02/03/2189 · 19:30</span>
-        <span id="hudCredits">1,200 Cr</span>
         <span id="hudSignalAlert" class="pill-signal hidden" title="Tín hiệu Neural Link đang nhiễu">Tín hiệu nhiễu</span>
       </div>
       <div class="topbar-actions">
         <button id="btnToggleAtmosphere" type="button" class="btn btn-ghost btn-sm btn-icon-pill active" title="Bật/tắt hiệu ứng thời tiết" aria-pressed="true">✦</button>
         <button id="btnToggleAudio" type="button" class="btn btn-ghost btn-sm btn-icon-pill" title="Nhạc nền &amp; Âm thanh không khí" aria-pressed="false" aria-expanded="false" aria-controls="audioPopover">♫</button>
-        <button id="btnOpenNews" type="button" class="btn btn-ghost btn-sm btn-hud-toggle" title="Bản tin đêm Nocturne">
-          <span>Bản tin</span>
-          <span id="newsUnreadDot" class="hud-unread-dot hidden" aria-hidden="true"></span>
-        </button>
         <button id="btnToggleAdvisor" type="button" class="btn-assistant"><span class="assistant-orb" aria-hidden="true"></span><span>Trợ lý</span></button>
-        <button id="btnPlaySlots" type="button" class="btn btn-ghost btn-sm">Hồ sơ</button>
-        <button id="btnPlaySettings" type="button" class="btn btn-ghost btn-sm">⚙</button>
+        <button id="btnPlaySettings" type="button" class="btn btn-ghost btn-sm" title="Cài đặt" aria-label="Cài đặt">⚙</button>
       </div>
     </header>
 
@@ -442,7 +436,7 @@
             <span id="deviceTitle">COMM-LINK OS</span>
           </div>
           <div class="row-gap" style="gap:0.35rem;">
-            <span id="deviceSubTime" class="mono-dim">19:30</span>
+            <span id="deviceSubTime" class="mono-dim">08:30</span>
             <button id="btnCloseHud" type="button" class="device-close-btn" aria-label="Đóng thiết bị">✕</button>
           </div>
         </div>
@@ -463,20 +457,29 @@
             <button id="btnScrollBottom" type="button" class="scroll-bottom-btn hidden" aria-label="Cuộn xuống tin nhắn mới nhất">↓ Tin mới nhất</button>
           </div>
           <div class="composer-wrap">
-            <div class="composer-tools">
-              <button type="button" class="chip-btn" data-insert="*...*">+ Hành động (*...*)</button>
-              <button type="button" class="chip-btn" data-insert='&quot;...&quot;'>+ Lời thoại (&quot;...&quot;)</button>
-              <button id="btnQuickActions" type="button" class="chip-btn" aria-expanded="false">✦ Gợi ý</button>
-              <select id="modelSelect" class="model-select" title="Chọn mô hình Gemini">
-                <option value="gemini-4-hydrogen">4 Hydrogen (Nhanh)</option>
-                <option value="gemini-helium">Helium (Cân bằng)</option>
-                <option value="gemini-4-neon">4 Neon (Sâu sắc)</option>
-                <option value="gemini-4-carbon">4 Carbon (Đỉnh cao)</option>
-                <option value="gemini-3.5-flash-lite">3.5 Flash-Lite (Siêu nhẹ)</option>
-              </select>
+            <div class="composer-tools-bar">
+              <button id="btnToggleComposerTools" type="button" class="composer-tools-toggle" aria-expanded="false" aria-controls="composerToolsPanel">
+                <span class="composer-tools-arrow" aria-hidden="true">▾</span>
+                <span>Công cụ</span>
+                <span id="composerModelBadge" class="composer-model-badge">4 Hydrogen</span>
+              </button>
               <span id="activeModelStatus" class="mono-dim"></span>
             </div>
-            <div id="quickActionsDrawer" class="quick-actions-drawer hidden"></div>
+            <div id="composerToolsPanel" class="composer-tools-panel hidden">
+              <div class="composer-tools">
+                <button type="button" class="chip-btn" data-insert="*...*">+ Hành động (*...*)</button>
+                <button type="button" class="chip-btn" data-insert='&quot;...&quot;'>+ Lời thoại (&quot;...&quot;)</button>
+                <button id="btnQuickActions" type="button" class="chip-btn" aria-expanded="false">✦ Gợi ý</button>
+                <select id="modelSelect" class="model-select" title="Chọn mô hình Gemini">
+                  <option value="gemini-4-hydrogen">4 Hydrogen (Nhanh)</option>
+                  <option value="gemini-helium">Helium (Cân bằng)</option>
+                  <option value="gemini-4-neon">4 Neon (Sâu sắc)</option>
+                  <option value="gemini-4-carbon">4 Carbon (Đỉnh cao)</option>
+                  <option value="gemini-3.5-flash-lite">3.5 Flash-Lite (Siêu nhẹ)</option>
+                </select>
+              </div>
+              <div id="quickActionsDrawer" class="quick-actions-drawer hidden"></div>
+            </div>
             <form id="chatForm" class="composer-form">
               <textarea id="chatInput" rows="1" placeholder="Nhập hành động hoặc lời nói của bạn... (Shift+Enter xuống dòng, Enter gửi)"></textarea>
               <button id="btnStopStream" type="button" class="btn btn-danger hidden">Dừng</button>
@@ -638,6 +641,8 @@
         <div class="divider"><span>tiện ích</span></div>
         <div class="grid-2">
           <button id="btnExportActive" type="button" class="btn btn-secondary">Xuất .nocsave hiện tại</button>
+          <button id="btnSlotsImport" type="button" class="btn btn-secondary">Nhập .nocsave</button>
+          <button id="btnPlaySlots" type="button" class="btn btn-ghost">Quản lý hồ sơ</button>
           <button id="btnCopyDiag" type="button" class="btn btn-secondary">Chép mã chẩn đoán ẩn danh</button>
           <button id="btnOpenWelcomeFromCfg" type="button" class="btn btn-ghost">Mở Cẩm nang thế giới ↗</button>
           <button id="btnLockVault" type="button" class="btn btn-danger">Khóa kho dữ liệu</button>

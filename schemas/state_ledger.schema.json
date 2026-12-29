@@ -93,7 +93,7 @@
         },
         "social_presentation": {
           "type": "string",
-          "maxLength": 240,
+          "maxLength": 450,
           "description": "Khí chất và ngoại hình xã hội nhìn nhận ban đầu."
         },
         "age": {
@@ -116,7 +116,7 @@
         },
         "appearance_notes": {
           "type": "string",
-          "maxLength": 1200
+          "maxLength": 2600
         },
         "identifying_marks": {
           "type": "string",
@@ -125,11 +125,11 @@
         },
         "personality_notes": {
           "type": "string",
-          "maxLength": 800
+          "maxLength": 1800
         },
         "background_notes": {
           "type": "string",
-          "maxLength": 800,
+          "maxLength": 2000,
           "description": "Xuất thân, gia đình và đời sống thường nhật ([PLAYER_CLAIMED])."
         },
         "custom_tech": {
@@ -142,11 +142,11 @@
             },
             "description": {
               "type": "string",
-              "maxLength": 400
+              "maxLength": 750
             },
             "limitation": {
               "type": "string",
-              "maxLength": 400
+              "maxLength": 750
             }
           },
           "description": "Công nghệ/trang bị tự chế của MC kèm giới hạn thực tế (nếu bỏ trống limitation, GM tự áp giới hạn)."
@@ -164,7 +164,7 @@
         "occupation": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 120
+          "maxLength": 200
         },
         "neural_link_status": {
           "type": "string",
@@ -198,12 +198,12 @@
             "manifestation": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 400
+              "maxLength": 600
             },
             "player_hypothesis": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 400
+              "maxLength": 600
             }
           }
         }
@@ -263,6 +263,36 @@
         "location_id": {
           "type": "string",
           "pattern": "^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-[0-9]{2}$"
+        },
+        "unlocked_locations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-[0-9]{2}$"
+          },
+          "description": "Các địa điểm ẩn/hạn chế đã được mở khóa hoặc tiết lộ lối vào cho MC."
+        },
+        "weather": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "dry",
+              "rain"
+            ]
+          },
+          "description": "Trạng thái thời tiết hiện tại theo từng đặc khu vật lý."
+        },
+        "weather_forecast": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "dry",
+              "rain"
+            ]
+          },
+          "description": "Dự báo thời tiết ngày kế tiếp theo từng đặc khu vật lý."
         },
         "active_characters_in_scene": {
           "type": "array",
@@ -391,6 +421,30 @@
           },
           "description": "Tóm tắt cuộn Lớp 2 được nén tự động mỗi 12 lượt."
         },
+        "episodic_summaries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "description": "Tóm tắt cốt truyện theo giai đoạn chạy nền mỗi 16 lượt."
+        },
+        "pinned_notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "description": "Ghi chú ký ức ghim bắt buộc nhớ do người chơi tự thêm."
+        },
+        "last_summary_turn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_export_turn": {
+          "type": "integer",
+          "minimum": 0
+        },
         "last_ooc_audit_turn": {
           "type": "integer",
           "minimum": 0
@@ -474,6 +528,39 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "heat_points": {
+          "type": "object",
+          "description": "Lớp điểm Heat nội bộ (0..100) chống tăng vọt, ánh xạ tự động sang heat_levels (0..5).",
+          "required": [
+            "ardent",
+            "bdc",
+            "underworld",
+            "fco"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ardent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "bdc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "underworld": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "fco": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
         "heat_levels": {
           "type": "object",
           "required": [

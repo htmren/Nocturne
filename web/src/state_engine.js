@@ -6,6 +6,9 @@
  * và Snapshot Rollback tuyệt đối từng lượt cho Reroll / Edit / Rewind.
  */
 
+import { guardHardLocationTransition } from "./access_gate.js";
+import { applyHeatUpdates, ensureHeatPoints } from "./heat_engine.js";
+
 export const CORE_CAST = [
   {
     id: "NPC-CORE-ADRIAN-VOSS",
@@ -60,11 +63,11 @@ export const CORE_CAST = [
 ];
 
 export const DISTRICT_START_LOCATION = {
-  Aurelia: "AUR-04",
-  Midtown: "MID-05",
-  Underline: "UND-03",
+  Aurelia: "AUR-07",
+  Midtown: "MID-06",
+  Underline: "UND-08",
   "Zero District": "ZRO-06",
-  "The Ether": "ETH-03",
+  "The Ether": "ETH-07",
 };
 
 export const DISTRICT_START_CREDITS = {
@@ -332,41 +335,43 @@ export function createInitialLedger(mcInput) {
       name: mcInput.name.trim(),
       gender_identity: mcInput.gender_identity || "Female",
       ...(mcInput.gender_custom_label ? { gender_custom_label: mcInput.gender_custom_label.trim() } : {}),
-      social_presentation: (mcInput.social_presentation || "").trim() || "Phong thái kín đáo, dễ hòa nhập giữa nhịp đô thị 24/24.",
+      social_presentation:
+        (mcInput.social_presentation || "").trim().slice(0, 450) ||
+        "Phong thái kín đáo, dễ hòa nhập giữa nhịp đô thị 24/24.",
       age: clamp(Number(mcInput.age) || 24, 18, 99),
       pronouns_public: pronounsPublic,
       pronouns_intimate_pref: mcInput.pronouns_intimate_pref || "auto",
       residence_district: district,
-      occupation: (mcInput.occupation || "").trim() || "Cư dân tự do Nocturne",
+      occupation: (mcInput.occupation || "").trim().slice(0, 200) || "Cư dân tự do Nocturne",
       neural_link_status: linkStatus,
       ...(String(mcInput.appearance_notes || "").trim()
-        ? { appearance_notes: String(mcInput.appearance_notes).trim().slice(0, 1200) }
+        ? { appearance_notes: String(mcInput.appearance_notes).trim().slice(0, 2600) }
         : {}),
       ...(String(mcInput.identifying_marks || "").trim()
         ? { identifying_marks: String(mcInput.identifying_marks).trim().slice(0, 240) }
         : {}),
       ...(String(mcInput.personality_notes || "").trim()
-        ? { personality_notes: String(mcInput.personality_notes).trim().slice(0, 800) }
+        ? { personality_notes: String(mcInput.personality_notes).trim().slice(0, 1800) }
         : {}),
       ...(String(mcInput.background_notes || "").trim()
-        ? { background_notes: String(mcInput.background_notes).trim().slice(0, 800) }
+        ? { background_notes: String(mcInput.background_notes).trim().slice(0, 2000) }
         : {}),
       ...(String(mcInput.custom_tech_name || "").trim() || String(mcInput.custom_tech_desc || "").trim()
         ? {
             custom_tech: {
               name: String(mcInput.custom_tech_name || "Thiết bị tự chế").trim().slice(0, 100),
-              description: String(mcInput.custom_tech_desc || "").trim().slice(0, 400),
-              limitation: String(mcInput.custom_tech_limit || "").trim().slice(0, 400),
+              description: String(mcInput.custom_tech_desc || "").trim().slice(0, 750),
+              limitation: String(mcInput.custom_tech_limit || "").trim().slice(0, 750),
             },
           }
         : {}),
       unresolved_link: {
         category: mcInput.link_category || "System",
         manifestation:
-          (mcInput.link_manifestation || "").trim() ||
+          (mcInput.link_manifestation || "").trim().slice(0, 600) ||
           "Đôi khi thiết bị cũ cạnh bạn khựng lại đúng mốc 00:00:00 trong 1 giây.",
         player_hypothesis:
-          (mcInput.link_hypothesis || "").trim() ||
+          (mcInput.link_hypothesis || "").trim().slice(0, 600) ||
           "Có thể chỉ là lỗi nhiễu hạ tầng cục bộ.",
       },
     },
@@ -374,9 +379,13 @@ export function createInitialLedger(mcInput) {
       act_mode: "ACT_1",
       week: 1,
       day: 1,
-      time_24h: "19:30",
-      district,
-      location_id: DISTRICT_START_LOCATION[district] || "MID-05",
+      time_24h: "08:30",
+      district: district === "The Ether" && linkStatus === "Unlinked" ? "Midtown" : district,
+      location_id:
+        district === "The Ether" && linkStatus === "Unlinked"
+          ? "MID-06"
+          : DISTRICT_START_LOCATION[district] || "MID-06",
+      unlocked_locations: [],
       weather: rollAllDistrictWeather(getGameCalendar({ week: 1, day: 1 }, 0).seasonId),
       weather_forecast: rollAllDistrictWeather(getGameCalendar({ week: 1, day: 1 }, 1).seasonId),
       active_characters_in_scene: [],
@@ -388,7 +397,7 @@ export function createInitialLedger(mcInput) {
       ],
       active_side_gigs: [],
       completed_side_gigs: [],
-      daily_life_focus: "Nhịp sống thường ngày buổi tối tại khu vực khởi đầu",
+      daily_life_focus: "Khởi đầu ngày đầu tiên tại khu vực sinh sống",
       world_consequence_vector: "Open / Emergent (Slice-of-Life Baseline)",
       world_ticker:
         "Ardent Corp công bố lịch nâng cấp hạ tầng mạng quý mới; một vài cư dân Midtown than mất ngủ nhẹ.",
@@ -410,6 +419,12 @@ export function createInitialLedger(mcInput) {
       last_ooc_audit_turn: 0,
     },
     investigation_state: {
+      heat_points: {
+        ardent: 0,
+        bdc: 0,
+        underworld: 0,
+        fco: 0,
+      },
       heat_levels: {
         ardent: 0,
         bdc: 0,
@@ -485,6 +500,16 @@ export function applyLedgerDelta(prevLedger, delta) {
   ml.turn_count += 1;
   ensureWeatherState(next.world_state);
 
+  if (!next.investigation_state || typeof next.investigation_state !== "object") {
+    next.investigation_state = {
+      heat_points: { ardent: 0, bdc: 0, underworld: 0, fco: 0 },
+      heat_levels: { ardent: 0, bdc: 0, underworld: 0, fco: 0 },
+      faction_standings: { helios_kuroda: 0, somnus_aegis: 0, the_unsynced: 0, zero_clock: 0, fco_audit: 0 },
+      active_cases: [],
+    };
+  }
+  ensureHeatPoints(next.investigation_state);
+
   if (!delta || typeof delta !== "object") {
     return next;
   }
@@ -502,10 +527,11 @@ export function applyLedgerDelta(prevLedger, delta) {
   }
 
   // 1. world_patch
+  let dayAdv = 0;
   const wp = delta.world_patch;
   if (wp && typeof wp === "object") {
     if (Number.isFinite(wp.day_advance) && wp.day_advance > 0) {
-      const dayAdv = Math.floor(wp.day_advance);
+      dayAdv = Math.floor(wp.day_advance);
       const prevForecast = { ...(next.world_state.weather_forecast || {}) };
       let totalDays = (next.world_state.week - 1) * 7 + (next.world_state.day - 1) + dayAdv;
       next.world_state.week = clamp(Math.floor(totalDays / 7) + 1, 1, 52);
@@ -530,13 +556,28 @@ export function applyLedgerDelta(prevLedger, delta) {
       next.world_state.time_24h = wp.time_24h;
     }
 
+    if (Array.isArray(wp.unlock_locations)) {
+      if (!Array.isArray(next.world_state.unlocked_locations)) {
+        next.world_state.unlocked_locations = [];
+      }
+      for (const rawId of wp.unlock_locations) {
+        if (typeof rawId !== "string") continue;
+        const cleanUnlock = rawId.trim().toUpperCase();
+        if (/^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-\d{2}$/.test(cleanUnlock)) {
+          appendUnique(next.world_state.unlocked_locations, cleanUnlock, 20);
+        }
+      }
+    }
+
     const normalizedDistrict = normalizeDistrictName(wp.district);
     let updatedLocDistrict = null;
     if (typeof wp.location_id === "string") {
       const cleanLoc = wp.location_id.trim().toUpperCase();
       if (/^(AUR|MID|UND|ZRO|ETH|SUB-(AUR|MID|UND|ZRO|ETH))-\d{2}$/.test(cleanLoc)) {
-        next.world_state.location_id = cleanLoc;
-        updatedLocDistrict = inferDistrictFromLocationId(cleanLoc);
+        const guarded = guardHardLocationTransition(prevLedger, cleanLoc, delta);
+        const finalLoc = guarded.locationId || cleanLoc;
+        next.world_state.location_id = finalLoc;
+        updatedLocDistrict = inferDistrictFromLocationId(finalLoc);
       }
     }
     if (updatedLocDistrict && (!normalizedDistrict || normalizedDistrict !== updatedLocDistrict)) {
@@ -590,27 +631,14 @@ export function applyLedgerDelta(prevLedger, delta) {
     }
   }
 
-  // 3. investigation_patch
-  const ip = delta.investigation_patch;
-  if (ip && typeof ip === "object") {
-    if (!next.investigation_state) {
-      next.investigation_state = {
-        heat_levels: { ardent: 0, bdc: 0, underworld: 0, fco: 0 },
-        faction_standings: { helios_kuroda: 0, somnus_aegis: 0, the_unsynced: 0, zero_clock: 0, fco_audit: 0 },
-        active_cases: [],
-      };
-    }
-    if (ip.heat_deltas && typeof ip.heat_deltas === "object") {
-      for (const k of ["ardent", "bdc", "underworld", "fco"]) {
-        if (Number.isFinite(ip.heat_deltas[k])) {
-          next.investigation_state.heat_levels[k] = clamp(
-            Math.round((next.investigation_state.heat_levels[k] || 0) + ip.heat_deltas[k]),
-            0,
-            5,
-          );
-        }
-      }
-    }
+  // 3. investigation_patch (Heat always runs even if ip is omitted so passive daily cooldown triggers)
+  const ip = delta.investigation_patch && typeof delta.investigation_patch === "object" ? delta.investigation_patch : null;
+  applyHeatUpdates(next.investigation_state, ip, {
+    dayAdvance: dayAdv,
+    mcProfile: next.mc_profile,
+    district: next.world_state.district,
+  });
+  if (ip) {
     if (ip.faction_deltas && typeof ip.faction_deltas === "object") {
       for (const k of ["helios_kuroda", "somnus_aegis", "the_unsynced", "zero_clock", "fco_audit"]) {
         if (Number.isFinite(ip.faction_deltas[k])) {
@@ -758,8 +786,8 @@ export function advanceGameMinutes(ws, minutes) {
   if (!addMin) return ws;
   ensureWeatherState(ws);
 
-  const match = String(ws.time_24h || "19:30").match(/^(\d{1,2}):(\d{2})$/);
-  const curH = match ? clamp(Number(match[1]), 0, 23) : 19;
+  const match = String(ws.time_24h || "08:30").match(/^(\d{1,2}):(\d{2})$/);
+  const curH = match ? clamp(Number(match[1]), 0, 23) : 8;
   const curM = match ? clamp(Number(match[2]), 0, 59) : 30;
   const totalMin = curH * 60 + curM + addMin;
   const dayAdv = Math.floor(totalMin / 1440);
@@ -799,7 +827,7 @@ export function appendCallRecord(ledger, record, maxRecords = 15) {
   const cleanStr = (s, maxLen) => String(s || "").replace(/\s+/g, " ").trim().slice(0, maxLen);
   const transcript = Array.isArray(record.transcript)
     ? record.transcript
-        .filter((t) => t && typeof t.text === "string" && t.text.trim())
+        .filter((t) => t && t.role !== "sys" && typeof t.text === "string" && t.text.trim())
         .slice(-20)
         .map((t) => ({
           role: t.role === "user" ? "user" : "npc",
@@ -811,7 +839,7 @@ export function appendCallRecord(ledger, record, maxRecords = 15) {
     id: cleanStr(record.id || `CALL-${Date.now()}`, 64),
     npc_id: cleanStr(record.npc_id || "", 64),
     npc_name: cleanStr(record.npc_name || "Không rõ", 80),
-    started_at: cleanStr(record.started_at || ledger.world_state?.time_24h || "19:30", 40),
+    started_at: cleanStr(record.started_at || ledger.world_state?.time_24h || "08:30", 40),
     duration_sec: Math.max(0, Math.round(Number(record.duration_sec) || 0)),
     status: ["connected", "missed", "cancelled", "error"].includes(record.status) ? record.status : "connected",
     summary: cleanStr(record.summary || "", 220),

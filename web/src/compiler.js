@@ -7,6 +7,8 @@
 
 import { applyPronouns, buildIdentityLockBlock } from "./pronoun_gender_engine.js";
 import { ensureWeatherState, getGameCalendar, getWeatherDisplay } from "./state_engine.js";
+import { buildAccessGatePromptBlock } from "./access_gate.js";
+import { buildHeatDirectiveBlock } from "./heat_engine.js";
 
 function getDistrictPackHints(packPayload, district, locationId, activeSideGigs) {
   const hookList = packPayload?.hooks_index?.hooks || [];
@@ -44,6 +46,77 @@ function getDistrictPackHints(packPayload, district, locationId, activeSideGigs)
   };
 }
 
+export const CAST_VOICE_FINGERPRINTS = {
+  "NPC-CORE-ADRIAN-VOSS": {
+    name: "Adrian Voss",
+    district: "Midtown (MID-01 / MID-03 / MID-05 / MID-06)",
+    cadence: "Câu ngắn 5–12 từ, gãy gọn, chủ–vị rõ ràng; mở đầu bằng kết luận, giờ giấc hoặc sự việc. Gần như KHÔNG dùng từ đệm cảm thán (à, nhé, nhỉ, đấy).",
+    lexicon: "quy trình, ca trực, chốt, biên bản, đúng giờ, tự giữ liên lạc, đường lui.",
+    careStyle: "Ra lệnh ngắn mang tính bảo vệ thực tế ('Mặc thêm áo. Về tới sảnh thì nhắn một dòng.'), không giải thích dài.",
+    antiBleed: "CẤM cà khịa bông đùa (Kael), CẤM nói bóng gió gài bẫy (Lucien), CẤM dỗ ngọt kiểu y tế (Vincent), CẤM nói kiểu phân tích thuật toán (Soren).",
+  },
+  "NPC-CORE-KAEL": {
+    name: "Kael",
+    district: "Underline (UND-01 / UND-02 / UND-03 / UND-07)",
+    cadence: "Nhịp nhanh, nhiều khẩu ngữ đời thường, hay dùng câu hỏi tu từ, thỉnh thoảng bỏ chủ ngữ; hay đệm: Này, Khoan đã, Thật luôn?, Ờ thì, Chứ sao.",
+    lexicon: "mạch, tụ, nhiễu, rò điện, nợ một chầu, phiền phức, dân tầng trên, xưởng.",
+    careStyle: "Càu nhàu hoặc chê nhẹ trước rồi mới lén giúp ('Phiền chết đi được... ngồi im đấy, đưa tôi xem nào.').",
+    antiBleed: "CẤM ăn nói trang trọng/quý tộc (Lucien), CẤM khô cứng như báo cáo (Adrian), CẤM dịu dàng êm ái lộ liễu (Vincent), CẤM nói rành mạch vô tư (Soren).",
+  },
+  "NPC-CORE-LUCIEN-ARDENT": {
+    name: "Lucien Ardent",
+    district: "Aurelia (AUR-01 / AUR-04 / AUR-07)",
+    cadence: "Câu cân đối, trang nhã, nhịp chậm có chủ đích; hay dùng câu điều kiện/giả định/hỏi vặn ngược buộc đối phương tự lộ bài ('Nếu tôi không nhầm...', 'Đổi lại thì sao?'). KHÔNG dùng từ lóng.",
+    lexicon: "điều khoản, cái giá, lợi ích, quân cờ, sai số, cân bằng, đặc quyền, bàn đàm phán.",
+    careStyle: "Bọc sự để tâm bằng ngôn ngữ tiêu chuẩn/quyền kiểm soát hoặc lời khen mang trọng lượng ('Đã cất công gọi thì đừng làm lãng phí thời gian của cả hai.').",
+    antiBleed: "CẤM cộc lốc thô ráp (Adrian), CẤM suồng sã/cà khịa chợ búa (Kael), CẤM săn sóc ấm áp kiểu bác sĩ (Vincent), CẤM hỏi thẳng ngây ngô (Soren).",
+  },
+  "NPC-CORE-VINCENT-HALE": {
+    name: "Vincent Hale",
+    district: "Midtown (MID-02 / MID-08)",
+    cadence: "Nhịp chậm, nhiều khoảng thở (...), hay mở đầu bằng nhận xét tinh tế về sắc mặt/giọng nói/nhịp thở đối phương; hay dùng đuôi mềm: đúng không?, nhé, được chứ?.",
+    lexicon: "giấc ngủ, nhịp thở, mạch, trà ấm, căng thẳng, quá tải, nghỉ một lát.",
+    careStyle: "Lắng nghe trọn vẹn rồi chạm đúng chỗ [cô/anh/cậu] đang giấu bằng giọng rất êm, kiên nhẫn tới mức khó từ chối.",
+    antiBleed: "CẤM gắt gỏng/ra lệnh cộc lốc (Adrian/Kael), CẤM nói giọng giao dịch lợi ích (Lucien), CẤM hỏi lạnh lý trí thiếu hơi ấm (Soren).",
+  },
+  "NPC-CORE-SOREN-VALE": {
+    name: "Soren Vale",
+    district: "The Ether / Midtown (ETH-02 / ETH-03 / MID-10)",
+    cadence: "Câu sáng rõ, bỏ qua hoàn toàn rào đón xã giao — nghĩ gì hỏi thẳng điều đó (đôi khi hơi ngây ngô hoặc sát thương vì quá thật); hay tò mò trước thói quen phi logic của con người.",
+    lexicon: "bản ghi, độ lệch, xác suất, tần suất, không hiệu suất, đáng giữ lại, nhiệt độ, dữ liệu.",
+    careStyle: "Bộc bạch thẳng thắn đến bất ngờ ('Tôi ghi nhận [cô/anh/cậu] thường thức khuya hơn hai tiếng vào ngày mưa. Nếu mệt, cứ giữ máy mà không cần nói gì.').",
+    antiBleed: "CẤM vòng vo ẩn ý (Lucien), CẤM mỉa mai/cà khịa (Kael), CẤM nói giọng kỷ luật cấp trên (Adrian), CẤM dỗ dành lão luyện kiểu bác sĩ tâm lý (Vincent).",
+  },
+};
+
+function buildVoiceFingerprintBlock(npcIds = []) {
+  const lines = [];
+  for (const id of npcIds) {
+    const fp = CAST_VOICE_FINGERPRINTS[id];
+    if (!fp) continue;
+    lines.push(
+      `- **${fp.name} (${id}):**\n` +
+        `  - Nhịp câu: ${fp.cadence}\n` +
+        `  - Từ vựng đặc trưng: ${fp.lexicon}\n` +
+        `  - Cách quan tâm: ${fp.careStyle}\n` +
+        `  - ${fp.antiBleed}`,
+    );
+  }
+  if (!lines.length) return "";
+  return `### DẤU VÂN TAY NGÔN NGỮ BẮT BUỘC (TÁCH BẠCH 5 GIỌNG — CẤM TRÙNG VỊ)\n${lines.join("\n")}`;
+}
+
+function buildCastOverviewRoster() {
+  const rows = Object.entries(CAST_VOICE_FINGERPRINTS).map(
+    ([id, fp]) => `- **${fp.name}** (${id} · ${fp.district}): ${fp.cadence} Từ quen dùng: ${fp.lexicon} ${fp.antiBleed}`,
+  );
+  return (
+    "## DÀN NHÂN VẬT NÒNG CỐT (CHƯA KHÓA TRONG CẢNH — TÓM TẮT NHẬN DIỆN & GIỌNG NÓI)\n" +
+    "Mặc định ưu tiên Slice-of-Life với cư dân nền đa văn hóa hoặc 10 NPC nòng cốt; chỉ đưa tối đa 1 nam chính vào cảnh khi đúng địa bàn/bối cảnh tự nhiên. Nếu cho gặp, PHẢI bám đúng dấu vân tay ngôn ngữ dưới đây ngay từ câu thoại đầu tiên:\n" +
+    rows.join("\n")
+  );
+}
+
 function sliceCastModules(packPayload, ledger, activeIds) {
   const castModules = packPayload?.cast_modules || {};
   const actMode = ledger?.world_state?.act_mode || "ACT_1";
@@ -55,6 +128,8 @@ function sliceCastModules(packPayload, ledger, activeIds) {
     const rel = ledger?.relationships_5d?.[npcId] || { anchors: { T: 0, R: 0, EC: 0, BC: 0, UT: 0 }, intimate_stage: 1 };
     const { T, EC, UT } = rel.anchors;
     const parts = [`## NHÂN VẬT ĐANG CÓ MẶT: ${npcId}`];
+    const fpBlock = buildVoiceFingerprintBlock([npcId]);
+    if (fpBlock) parts.push(fpBlock);
     if (mods.core_daily) parts.push(`### [01_core_daily]\n${mods.core_daily}`);
     if (mods.past_formative && T >= 2.0) parts.push(`### [02_past_formative]\n${mods.past_formative}`);
     if (mods.psychology_arcs && (actMode !== "ACT_1" || EC >= 2.5 || UT >= 3.0)) {
@@ -67,12 +142,9 @@ function sliceCastModules(packPayload, ledger, activeIds) {
     sections.push(applyPronouns(rawBlock, ledger.mc_profile, rel, EC >= 2.5));
   }
 
-  // Nếu chưa có nhân vật nào khóa trong cảnh, nạp tóm tắt ngắn cả 5 người để GM tự nhiên cho gặp 1 người phù hợp nếu bối cảnh khớp
+  // Nếu chưa có nhân vật nào khóa trong cảnh, nạp tóm tắt nhận diện + giọng điệu cả 5 người để lượt chạm mặt đầu tiên không bị OOC
   if (!sections.length) {
-    sections.push(
-      "## DÀN NHÂN VẬT NÒNG CỐT (CHƯA KHÓA TRONG CẢNH)\n" +
-        "Mặc định ưu tiên Slice-of-Life với cư dân nền đa văn hóa hoặc 10 NPC nòng cốt; chỉ đưa tối đa 1 nam chính vào cảnh khi đúng địa bàn/bối cảnh tự nhiên.",
-    );
+    sections.push(applyPronouns(buildCastOverviewRoster(), ledger.mc_profile));
   }
   return sections.join("\n\n---\n\n");
 }
@@ -139,7 +211,7 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
     relationships_5d: ledger.relationships_5d,
   };
 
-  function compactLedgerSnapshot(val) {
+  function compactLedgerSnapshot(val, key = "") {
     if (val === null || val === undefined || val === "") return undefined;
     if (Array.isArray(val)) {
       const cleaned = val
@@ -149,12 +221,18 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
     }
     if (typeof val === "object") {
       const entries = Object.entries(val);
-      if (entries.length && entries.every(([, v]) => v === 0)) {
+      if (
+        key !== "heat_points" &&
+        key !== "heat_levels" &&
+        key !== "anchors" &&
+        entries.length &&
+        entries.every(([, v]) => v === 0)
+      ) {
         return undefined;
       }
       const out = {};
       for (const [k, v] of entries) {
-        const cleaned = compactLedgerSnapshot(v);
+        const cleaned = compactLedgerSnapshot(v, k);
         if (cleaned !== undefined) {
           out[k] = cleaned;
         }
@@ -173,11 +251,16 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
     ? "\n\n### GHI CHÚ VĂN PHONG LƯỢT NÀY\nHãy thể hiện bằng ngôn từ ẩn dụ điện ảnh tinh tế, giữ trọn sức căng tâm lý và cảm xúc nhưng tiết chế mô tả bạo lực/thể xác trực diện."
     : "";
 
+  const accessGateBlock = buildAccessGatePromptBlock(packPayload, ledger, slot, userMessage);
+  const heatDirectiveBlock = buildHeatDirectiveBlock(ledger);
+
   const systemText = applyPronouns(
     [
       gmPrompt,
       identityLock,
       rulesText,
+      accessGateBlock,
+      heatDirectiveBlock,
       `### BỐI CẢNH ĐẶC KHU HIỆN TẠI (${ws.district} / ${ws.location_id})\n${JSON.stringify(districtBlocks, null, 0)}`,
       activeHooks.length
         ? `### ACTIVE HIDDEN HOOKS (CHỈ MỞ KHI HÀNH ĐỘNG MC KHỚP TRIGGER_RULE)\n${JSON.stringify(activeHooks, null, 0)}`
@@ -188,9 +271,10 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
       pinnedNotes.length ? `### KÝ ỨC GHIM BẮT BUỘC NHỚ\n${pinnedNotes.map((r) => `- ${r}`).join("\n")}` : "",
       episodic.length ? `### TÓM TẮT CỐT TRUYỆN ĐÃ QUA\n${episodic.map((r) => `- ${r}`).join("\n")}` : "",
       rolling.length ? `### TÓM TẮT CUỘN (ROLLING SUMMARY)\n${rolling.map((r) => `- ${r}`).join("\n")}` : "",
+      "### VĂN PHONG TƯƠNG TÁC ĐỜI SỐNG\nĐoạn giấc mơ mở đầu chỉ là phần dẫn chuyện; từ lượt chơi thực tế trở đi, luôn viết rõ ràng, mạch lạc, giàu chi tiết đời thường tự nhiên và dễ theo dõi — không lạm dụng văn phong mơ hồ hay ẩn dụ khó hiểu.",
       "### CHỈ DẪN VIẾT npc_hypothesis (CHO JSON DELTA)\nTrong `relationship_patches`, luôn viết `npc_hypothesis` theo mẫu `\"Nhãn gọi ngắn | 1 câu nhận xét trực tiếp của nhân vật về MC\"` (VD: `\"Đồ phiền phức đáng để tâm | Trẻ con hết sức, vậy mà bảo đuổi đi lại chẳng đành.\"` hoặc `\"Thỏ nhỏ thích đi đêm | Cứ tự chuốc rắc rối, nhưng lại khiến người ta không yên tâm nổi.\"`). Giọng tự nhiên đúng tính cách từng người — hơi trách cứ, trêu chọc hoặc cảnh giác bề ngoài nhưng giấu sự để tâm bên trong; không viết câu thơ ẩn dụ xa cách, không ghi điểm số hay tên biến kỹ thuật.",
       `### STATE_LEDGER HIỆN TẠI\n${JSON.stringify(compactLedger)}`,
-      "### NHẮC NHỞ BẮT BUỘC CUỐI MỖI PHẢN HỒI (JSON DELTA)\nKhi miêu tả thời tiết hoặc khi MC xem dự báo thời tiết, giữ đúng `weather_today` và `weather_tomorrow` trong `STATE_LEDGER` (chỉ đổi thời tiết khi diễn biến cảnh thực sự thay đổi).\nLuôn kết thúc MỌI phản hồi bằng đúng thẻ `<!-- NOCTURNE_LEDGER_DELTA -->` kèm 1 khối ```json ... ``` chỉ chứa các trường thay đổi:\n- `world_patch`: `district` (`\"Aurelia\"|\"Midtown\"|\"Underline\"|\"Zero District\"|\"The Ether\"`), `location_id` (VD `\"UND-01\"`), `time_24h` (`\"HH:MM\"`), `day_advance` (số ngày trôi qua nếu qua đêm), `weather` (`\"dry\"` hoặc `\"rain\"` nếu trời đổi mưa/tạnh), `active_characters_in_scene` (tối đa 2 ID nhân vật đang có mặt), `credits_delta`, `add_inventory`, `world_ticker`.\n- `memory_note` (tùy chọn): 1 câu ≤ 160 ký tự tóm tắt lời hứa, biến cố hoặc manh mối quan trọng vừa xảy ra — bỏ qua nếu là hội thoại thường.\n- `relationship_patches`: khi MC tương tác với nam chính (`NPC-CORE-ADRIAN-VOSS`, `NPC-CORE-KAEL`, `NPC-CORE-LUCIEN-ARDENT`, `NPC-CORE-VINCENT-HALE`, `NPC-CORE-SOREN-VALE`), luôn đặt `met_in_game: true` và cập nhật `npc_hypothesis` theo mẫu `\"Nhãn gọi | 1 câu nhận xét\"`.",
+      "### NHẮC NHỞ BẮT BUỘC CUỐI MỖI PHẢN HỒI (JSON DELTA)\nKhi miêu tả thời tiết hoặc khi MC xem dự báo thời tiết, giữ đúng `weather_today` và `weather_tomorrow` trong `STATE_LEDGER` (chỉ đổi thời tiết khi diễn biến cảnh thực sự thay đổi).\nLuôn kết thúc MỌI phản hồi bằng đúng thẻ `<!-- NOCTURNE_LEDGER_DELTA -->` kèm 1 khối ```json ... ``` chỉ chứa các trường thay đổi:\n- `world_patch`: `district` (`\"Aurelia\"|\"Midtown\"|\"Underline\"|\"Zero District\"|\"The Ether\"`), `location_id` (VD `\"UND-01\"`), `unlock_locations` (mảng mã điểm ẩn vừa được cấp quyền/tiết lộ, VD `[\"UND-01\"]`), `time_24h` (`\"HH:MM\"`), `day_advance` (số ngày trôi qua nếu qua đêm), `weather` (`\"dry\"` hoặc `\"rain\"` nếu trời đổi mưa/tạnh), `active_characters_in_scene` (tối đa 2 ID nhân vật đang có mặt), `credits_delta`, `add_inventory`, `world_ticker`.\n- `investigation_patch`: `heat_point_deltas` (`{ ardent, bdc, underworld, fco }` bước `+4..+8` nhẹ, `+12..+18` vừa, `+25..+35` lộ liễu, hoặc số âm `-8..-30` khi hạ nhiệt thành công — bỏ qua nếu là đời thường bình lặng).\n- `memory_note` (tùy chọn): 1 câu ≤ 160 ký tự tóm tắt lời hứa, biến cố hoặc manh mối quan trọng vừa xảy ra — bỏ qua nếu là hội thoại thường.\n- `relationship_patches`: khi MC tương tác với nam chính (`NPC-CORE-ADRIAN-VOSS`, `NPC-CORE-KAEL`, `NPC-CORE-LUCIEN-ARDENT`, `NPC-CORE-VINCENT-HALE`, `NPC-CORE-SOREN-VALE`), luôn đặt `met_in_game: true` và cập nhật `npc_hypothesis` theo mẫu `\"Nhãn gọi | 1 câu nhận xét\"`.",
       safetyHint,
     ]
       .filter(Boolean)
@@ -264,20 +348,22 @@ export function compileCallRequest(
     .join("\n");
 
   const isOpening = Boolean(options.isOpening);
+  const callVoiceFingerprint = buildVoiceFingerprintBlock([npcId]);
   const callRoleInstruction = [
     "### CHẾ ĐỘ CUỘC GỌI THOẠI (COMM-LINK CALL — KHÔNG PHẢI VĂN XUÔI KỂ CHUYỆN)",
     "Bạn đang nhập vai trực tiếp nhân vật mục tiêu nghe điện thoại từ MC trong thế giới Nocturne (2189). Viết như lời nói thật qua đường dây thoại: ngắn gọn, tự nhiên, có nhịp thở, đúng cá tính, KHÔNG viết đoạn văn tả cảnh dài dòng hay dấu ngoặc kép thừa quanh câu thoại.",
-    `Bối cảnh hiện tại: ${cal.weekdayFull}, ${cal.dateStr} · ${wsClone.time_24h || "19:30"} | MC đang ở ${wsClone.district} (${wsClone.location_id}) | Thời tiết: ${wx.label} | Đường truyền: ${mcProfile.neural_link_status === "Unlinked" ? "Điện thoại Analog / mã hóa thô" : "Comm-Link Neural"}.`,
+    `Bối cảnh hiện tại: ${cal.weekdayFull}, ${cal.dateStr} · ${wsClone.time_24h || "08:30"} | MC đang ở ${wsClone.district} (${wsClone.location_id}) | Thời tiết: ${wx.label} | Đường truyền: ${mcProfile.neural_link_status === "Unlinked" ? "Điện thoại Analog / mã hóa thô" : "Comm-Link Neural"}.`,
     `Xưng hô hiện hành với MC: "${rel.active_pronoun_pair || mcProfile.pronouns_public || "tôi - cậu"}".`,
     isOpening
       ? "Lượt này: MC VỪA GỌI TỚI. Dựa vào giờ giấc, mức độ thân thiết, Heat và tính cách của nhân vật, quyết định có bắt máy (`should_answer: true`) hay từ chối/đang bận (`should_answer: false` kèm `decline_reason` ngắn)."
       : "Lượt này: Hai người ĐANG trong cuộc gọi. Đáp trực tiếp lời MC vừa nói; chỉ đặt `hang_up: true` khi MC chào tạm biệt hoặc nhân vật thực sự cần cúp máy gấp.",
-    "TRẢ VỀ DUY NHẤT 1 KHỐI JSON HỢP LỆ THEO ĐÚNG MẪU (không thêm giải thích ngoài JSON):\n```json\n{\n  \"should_answer\": true,\n  \"decline_reason\": \"\",\n  \"voice_state\": \"hoàn cảnh & âm thanh nền ngắn gọn (<= 100 ký tự)\",\n  \"lines\": [\"1 đến 3 câu nói tự nhiên\"],\n  \"tone\": \"sắc giọng ngắn gọn\",\n  \"if_silent\": \"1 câu ngắn nói thêm nếu MC im lặng lâu (hoặc chuỗi rỗng)\",\n  \"hang_up\": false,\n  \"call_summary\": \"1 câu <= 160 ký tự tóm tắt nội dung cuộc gọi tính đến lúc này\"\n}\n```",
+    "TRẢ VỀ DUY NHẤT 1 KHỐI JSON HỢP LỆ THEO ĐÚNG THỨ TỰ MẪU (luôn viết `should_answer` và `lines` trước tiên, không thêm giải thích ngoài JSON):\n{\n  \"should_answer\": true,\n  \"lines\": [\"1 đến 3 câu nói tự nhiên đúng dấu vân tay giọng nói\"],\n  \"decline_reason\": \"\",\n  \"voice_state\": \"hoàn cảnh & âm thanh nền ngắn gọn (<= 100 ký tự)\",\n  \"tone\": \"sắc giọng ngắn gọn\",\n  \"if_silent\": \"1 câu ngắn nói thêm nếu MC im lặng lâu (hoặc chuỗi rỗng)\",\n  \"hang_up\": false,\n  \"call_summary\": \"1 câu <= 160 ký tự tóm tắt nội dung cuộc gọi tính đến lúc này\"\n}",
   ].join("\n\n");
 
   const systemText = applyPronouns(
     [
       callRoleInstruction,
+      callVoiceFingerprint,
       identityLock,
       heatAlert,
       castSlice,

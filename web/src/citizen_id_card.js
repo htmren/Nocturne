@@ -278,7 +278,7 @@ export function renderCitizenIdCardHtml(data, { compact = false } = {}) {
   const accessKeys = ["AUR", "MID", "UND", "ETH"];
   const accessBadges = accessKeys.map((k) => {
     let state = resMeta.accessMap[k] || "no";
-    let mark = state === "ok" ? "✓" : state === "pass" ? "⏳" : "✕";
+    let mark = state === "ok" ? "✓" : state === "pass" ? "PASS" : "✕";
     if (k === "AUR" && data.linkStatus === "Modified") {
       state = isRestricted ? "restricted" : "no";
       mark = isRestricted ? "!" : "✕";

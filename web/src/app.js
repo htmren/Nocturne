@@ -37,6 +37,8 @@ import {
   suggestActMode,
 } from "./state_engine.js";
 import { compileCallRequest, compileGmRequest } from "./compiler.js";
+import { evaluateLocationAccess, isLocationVisibleOnMap } from "./access_gate.js";
+import { computeHeatSummary } from "./heat_engine.js";
 import { createCallAudio } from "./call_audio.js";
 import { createCallEngine } from "./call_engine.js";
 import {
@@ -140,6 +142,7 @@ const appState = {
   advisorAbortCtrl: null,
   globalAdvisorMessages: [],
   chatVisibleLimit: 40,
+  newsUnread: false,
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -1594,7 +1597,8 @@ const callEngine = createCallEngine({
     const requestBody = compileCallRequest(pack, slot, npcId, callHistory, userUtterance, { isOpening });
     let activeModel = pickCallModel();
     let skipMig = isLiveAvailableModel(activeModel);
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    let useJsonMime = true;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       onModelSelected?.(activeModel);
       let acc = "";
       try {
@@ -1604,15 +1608,20 @@ const callEngine = createCallEngine({
           requestBody,
           signal,
           temperature: isOpening ? 0.8 : 0.82,
-          maxOutputTokens: 1536,
+          maxOutputTokens: 2560,
           skipMigration: skipMig,
+          responseMimeType: useJsonMime ? "application/json" : "",
           onChunk: (chunk) => {
             acc += chunk;
           },
         });
         return acc;
       } catch (err) {
-        if (err?.status === 404 && attempt === 0) {
+        if (err?.status === 400 && useJsonMime) {
+          useJsonMime = false;
+          continue;
+        }
+        if (err?.status === 404 && attempt < 2) {
           const fallbackModel = await resolveFallbackModelOn404(activeModel);
           if (fallbackModel) {
             activeModel = fallbackModel;
@@ -1689,7 +1698,7 @@ async function initiateCommLinkCall(npcId) {
       pack,
       analog,
       maxHeat,
-      startedAtText: ws.time_24h || "19:30",
+      startedAtText: ws.time_24h || "08:30",
       avatar,
     });
   } catch (err) {
@@ -1873,7 +1882,7 @@ function renderSandboxIdModal() {
     },
     world_state: {
       district: s.currentDistrict,
-      location_id: DISTRICT_CARD_META[s.currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-05",
+      location_id: DISTRICT_CARD_META[s.currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-06",
       credits: 950,
       neural_load: s.linkStatus === "Unlinked" ? "N/A (Unlinked)" : s.currentDistrict === "Zero District" ? 0 : 2,
     },
@@ -1926,7 +1935,7 @@ function composeAppearanceNotes() {
       ["Ngôn ngữ cơ thể & thói quen", "#obAppManner"],
       ["Chi tiết thêm", "#obAppExtra"],
     ],
-    1200,
+    2600,
   );
 }
 
@@ -1937,7 +1946,7 @@ function composePersonalityNotes() {
       ["Thói quen đời thường", "#obPersHabits"],
       ["Ranh giới cá nhân", "#obPersLimits"],
     ],
-    800,
+    1800,
   );
 }
 
@@ -2042,7 +2051,7 @@ function renderOnboardingIdPreview() {
     },
     world_state: {
       district: currentDistrict,
-      location_id: DISTRICT_CARD_META[currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-05",
+      location_id: DISTRICT_CARD_META[currentDistrict]?.defaultResidence?.split(" · ")[0] || "MID-06",
       credits: resDistrict === "Aurelia" ? 2800 : resDistrict === "Underline" ? 550 : 1200,
       neural_load: linkStatus === "Unlinked" ? "N/A (Unlinked)" : 1,
     },
@@ -2242,6 +2251,7 @@ async function runBackgroundEpisodicSummary(slot) {
   const slice = msgs.slice(startIdx, endIdx).filter((m) => m?.text);
   if (slice.length < 4) return;
 
+  const slotId = slot.id;
   backgroundSummaryInFlight = true;
   try {
     const transcript = slice
@@ -2264,19 +2274,23 @@ async function runBackgroundEpisodicSummary(slot) {
       model,
       requestBody,
       temperature: 0.3,
-      maxOutputTokens: 320,
+      maxOutputTokens: 1024,
       skipMigration: isLiveAvailableModel(model),
       onChunk: (chunk) => {
         summaryText += chunk;
       },
     });
+    if (!vault.isUnlocked) return;
+    const stillActiveSlot = (vault.data.slots || []).find((s) => s.id === slotId);
+    if (!stillActiveSlot) return;
     const clean = summaryText.replace(/\s+/g, " ").trim().slice(0, 520);
     if (clean) {
-      ml.episodic_summaries.push(`[Lượt ${ml.turn_count}] ${clean}`);
-      if (ml.episodic_summaries.length > 12) {
-        ml.episodic_summaries.splice(0, ml.episodic_summaries.length - 12);
+      const targetMl = ensureMemoryLayers(stillActiveSlot.ledger);
+      targetMl.episodic_summaries.push(`[Lượt ${targetMl.turn_count}] ${clean}`);
+      if (targetMl.episodic_summaries.length > 12) {
+        targetMl.episodic_summaries.splice(0, targetMl.episodic_summaries.length - 12);
       }
-      ml.last_summary_turn = ml.turn_count;
+      targetMl.last_summary_turn = targetMl.turn_count;
       await vault.persist();
     }
   } catch {
@@ -2497,12 +2511,11 @@ function getNpcImpression(npcId, rel) {
   return { tag: fallback.tag, note: raw };
 }
 
-function computeHeatPercent(heatLevels) {
-  const vals = Object.values(heatLevels || {}).map((v) => Math.max(0, Number(v) || 0));
-  const maxHeat = vals.length ? Math.max(...vals) : 0;
-  if (maxHeat <= 0) return 0;
-  const sumHeat = vals.reduce((acc, v) => acc + v, 0);
-  return Math.min(100, Math.round(maxHeat * 14 + Math.min(sumHeat, 10) * 3));
+function computeHeatPercent(invOrHeatLevels) {
+  if (invOrHeatLevels && typeof invOrHeatLevels === "object" && (invOrHeatLevels.heat_levels || invOrHeatLevels.heat_points)) {
+    return computeHeatSummary(invOrHeatLevels).percent;
+  }
+  return computeHeatSummary({ heat_levels: invOrHeatLevels || {} }).percent;
 }
 
 function getCityTimeVibe(time24h) {
@@ -2548,6 +2561,8 @@ function markHudUnread() {
 function markNewsUnread() {
   const modal = $("#newsModal");
   if (!modal || !modal.classList.contains("hidden")) return;
+  appState.newsUnread = true;
+  markHudUnread();
   $("#newsUnreadDot")?.classList.remove("hidden");
 }
 
@@ -2614,8 +2629,10 @@ function openNewsModal() {
           : ""
       }`;
   }
+  appState.newsUnread = false;
   $("#newsUnreadDot")?.classList.add("hidden");
   $("#newsModal")?.classList.remove("hidden");
+  if (appState.activeHudTab === "home") renderHud();
 }
 
 function closeNewsModal() {
@@ -2743,7 +2760,18 @@ function populateModelSelects(modelsList, preferredModel) {
   if (vault.data.prefs) {
     vault.data.prefs.defaultModel = selectedId;
   }
+  syncComposerModelBadge();
   return selectedId;
+}
+
+function syncComposerModelBadge() {
+  const badge = $("#composerModelBadge");
+  const sel = $("#modelSelect");
+  if (!badge || !sel) return;
+  const opt = sel.options?.[sel.selectedIndex];
+  const raw = (opt?.textContent || sel.value || "").trim();
+  const shortText = raw.split("(")[0].trim() || sel.value || "Model";
+  badge.textContent = shortText;
 }
 
 function pickAdvisorModel() {
@@ -3123,7 +3151,7 @@ function initOnboardingControls() {
   });
 
   $("#btnTplBackground")?.addEventListener("click", () =>
-    insertTemplateText("#obBackground", 800, BACKGROUND_TEMPLATE),
+    insertTemplateText("#obBackground", 2000, BACKGROUND_TEMPLATE),
   );
 
   [
@@ -3244,6 +3272,61 @@ function setOnboardingStep(step) {
   $("#btnObSubmit").classList.toggle("hidden", step !== 4);
 }
 
+function buildOpeningStoryMessage(slot, pack) {
+  const ws = slot.ledger.world_state;
+  const mc = slot.ledger.mc_profile;
+  ensureWeatherState(ws);
+  const wx = getWeatherDisplay(ws.district, ws);
+  const dateLabel = formatGameDate(ws, { shortWeekday: false, includeTime: true });
+  const locLabel = getLocationLabel(pack, ws.location_id);
+
+  const districtWakeBeats = {
+    Midtown:
+      "*Rầm.*\n\n" +
+      "Cửa chắn ngoài hành lang Midtown sập xuống nửa nấc. Tiếng quạt thông gió kéo trở lại theo nhịp đều đặn của ca sáng.\n\n" +
+      "Ánh sáng xám nhạt lọt qua rèm, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+    Aurelia:
+      "*Tách.*\n\n" +
+      "Rèm kính cách âm tầng cao Aurelia tự động trượt mở nửa nấc. Nhịp điều hòa êm ru kéo căn phòng trở lại đúng guồng ca sáng.\n\n" +
+      "Thứ nắng sớm nhân tạo nhạt màu cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+    Underline:
+      "*Rầm.*\n\n" +
+      "Chuyến tàu hàng đầu ngày chạy qua trần thép tầng ngầm Underline làm khung cửa rung nhẹ một nhịp. Tiếng quạt hút ẩm kéo trở lại đều đặn theo ca sáng.\n\n" +
+      "Ánh đèn hành lang hắt qua khe cửa, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+    "Zero District":
+      "*Cạch.*\n\n" +
+      "Gió biển ngoài rìa Zero District đập mạnh vào khung cửa không sóng. Mùi muối ẩm và tiếng sóng xa kéo căn phòng trở về thực tại ca sáng.\n\n" +
+      "Ánh trời xám thật lọt qua khe rèm, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+    "The Ether":
+      "*Tít.*\n\n" +
+      "Chuỗi khung sáng của The Ether tự đồng bộ lại theo chu kỳ đầu ngày. Dòng nhiễu nền lắng xuống, trả lại sự yên tĩnh phẳng lặng quen thuộc.\n\n" +
+      "Vệt sáng mờ cắt ngang mặt bàn làm việc. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+  };
+  const wakeBeat = districtWakeBeats[ws.district] || districtWakeBeats.Midtown;
+
+  return (
+    "*Ngắt mạch.*\n\n" +
+    "*Không tiếng còi. Không tần số. Chỉ có nước trượt dọc theo mặt kính dày như thể cả một vùng trời đang dốc xuống từ phía bên kia thành phố.*\n\n" +
+    "Có ai đứng ở cuối dãy đèn cũ không.\n\n" +
+    "Một bóng dáng rất mỏng, đứng sai góc so với nguồn sáng. Tóc ướt sẫm, vai hơi rũ — giống tư thế của kẻ đã đợi quá lâu đến mức quên mất mình đang đợi ai.\n\n" +
+    "*Tách.*\n\n" +
+    "Một giọt gì đó rơi lên mặt bàn kim loại. Không phải mưa. Quá đặc, quá chậm, và mang mùi đồng oxy hóa lẫn giấy cũ bị ẩm mốc qua nhiều mùa.\n\n" +
+    "Ở đâu đó, rất xa, một cuốn băng từ quay ngược chiều. Tiếng rít nhỏ như răng cưa cạ vào nhau. Có thứ đã từng được giữ lại rất kỹ trong ngăn kéo ký ức, rồi bị ai đó bẻ gãy đúng nửa chừng chỉ để xem bên trong còn gì.\n\n" +
+    "Một ngón tay áp vào mặt kính từ phía bên kia.\n\n" +
+    "Không có hơi ấm. Cũng chẳng đủ lạnh để gọi là băng. Chỉ là một vệt mờ tròn, run rẩy, rồi tan ra thành những đường chỉ mảnh chạy xuống mép khung.\n\n" +
+    "*Khựng.*\n\n" +
+    "*00:00:00.*\n\n" +
+    "Nhịp đếm hụt đi một nhịp ngắn ngủi — đủ để người ta kịp nhận ra mình chưa từng thở hết một câu.\n\n" +
+    "Rồi âm thanh ấy trượt sát qua mang tai. Mỏng. Đứt quãng. Nặng trĩu sự chịu đựng đến mức suýt vỡ, nhưng cuối cùng lại bật ra một tiếng cười khẽ — khô, nhạt, như tiếng giấy mỏng bị gió lùa qua khe cửa:\n\n" +
+    '*\"Khi ánh sáng đầu tiên của ngày mới rọi xuống thành phố này, thứ ngủ quên trong bóng tối sẽ cựa mình tỉnh dậy.\"*\n\n' +
+    `${wakeBeat}\n\n` +
+    "Kim giây trên chiếc đồng hồ cũ chần chừ thêm một tích tắc, đủ lâu để thứ gì đó trong bóng tối nhận ra căn phòng vừa có người mở mắt.\n\n" +
+    "---\n\n" +
+    `**Ngày 1 · ${dateLabel}** · ${locLabel} (${ws.district}) · ${wx.label}\n\n` +
+    `Buổi sáng của **${mc.name}** (${mc.occupation}) bắt đầu như thường lệ. Bạn muốn làm gì trước tiên trong hôm nay? *(Nhập hành động hoặc lời nói bên dưới; bấm **Trợ lý** góc phải bất cứ lúc nào cần hỏi về thế giới.)*`
+  );
+}
+
 async function handleOnboardingSubmit(e) {
   e.preventDefault();
   const name = $("#obName").value.trim();
@@ -3287,14 +3370,15 @@ async function handleOnboardingSubmit(e) {
   appState.obSimHeat = 0;
 
   const ws = slot.ledger.world_state;
-  const mc = slot.ledger.mc_profile;
+  try {
+    await ensureActPack("ACT_1");
+  } catch {
+    // Fallback cleanly to location_id if pack hasn't loaded yet
+  }
   slot.messages.push({
     id: `MSG-${Date.now()}`,
     role: "model",
-    text:
-      `*Ánh đèn đặc khu ${ws.district} phủ mờ lên khung cửa tối lúc ${ws.time_24h}. Hồ sơ công dân ${mc.name} (${mc.occupation}) vừa được đồng bộ vào nhịp vận hành 24/24 của Nocturne năm 2189.*\n\n` +
-      `Tại ${ws.location_id}, không khí quanh bạn vẫn yên ả như bao buổi tối bình thường — nhưng tin đô thị vừa thoáng nhắc tới vài đợt mất ngủ kỳ lạ quanh thành phố, và biểu hiện nhỏ bạn tự ghi nhận ("${mc.unresolved_link.manifestation}") dường như vẫn âm ỉ ngay cạnh.\n\n` +
-      `Bạn muốn bắt đầu buổi tối hôm nay bằng cách làm gì trước? *(Hãy nhập hành động hoặc lời nói ở khung bên dưới, hoặc bấm **Trợ lý** ở góc phải bất cứ lúc nào muốn trao đổi thêm.)*`,
+    text: buildOpeningStoryMessage(slot, appState.currentPack || appState.act1Pack),
     ledgerSnapshot: deepClone(slot.ledger),
     parseWarning: null,
   });
@@ -3353,7 +3437,9 @@ async function openSlotWorkspace(slotId) {
   renderChatLog({ forceScroll: true });
   renderAdvisorLog({ forceScroll: true });
   setHudOpen(false);
+  appState.newsUnread = false;
   $("#newsUnreadDot")?.classList.add("hidden");
+  syncComposerModelBadge();
 }
 
 function renderQuickActions() {
@@ -3408,8 +3494,8 @@ function renderTopBar() {
 
   $("#hudDistrictLabel").textContent = ws.district.toUpperCase();
   $("#hudLocationId").textContent = ws.location_id;
-  $("#hudClock").textContent = formatGameDate(ws, { shortWeekday: true, includeTime: true });
-  $("#hudCredits").textContent = `${ws.credits.toLocaleString("en-US")} Cr`;
+  if ($("#hudClock")) $("#hudClock").textContent = formatGameDate(ws, { shortWeekday: true, includeTime: true });
+  if ($("#hudCredits")) $("#hudCredits").textContent = `${ws.credits.toLocaleString("en-US")} Cr`;
   const signalEl = $("#hudSignalAlert");
   if (signalEl) {
     const showSignal =
@@ -3439,9 +3525,9 @@ function renderHud() {
     const wx = getWeatherDisplay(ws.district, ws);
     const metCast = CORE_CAST.filter((c) => l.relationships_5d?.[c.id]?.met_in_game);
     const inv = l.investigation_state || { heat_levels: {}, active_cases: [] };
-    const heatPct = computeHeatPercent(inv.heat_levels);
+    const heatPct = computeHeatSummary(inv).percent;
     const visitedCount = Array.isArray(slot.visitedLocations) ? slot.visitedLocations.length : 1;
-    const hasNewsUnread = !$("#newsUnreadDot")?.classList.contains("hidden");
+    const hasNewsUnread = Boolean(appState.newsUnread);
     const caseCount = inv.active_cases?.length || 0;
 
     wrap.innerHTML = `
@@ -3603,13 +3689,13 @@ function renderHud() {
 
   if (appState.activeHudTab === "cases") {
     const inv = l.investigation_state || {
+      heat_points: { ardent: 0, bdc: 0, underworld: 0, fco: 0 },
       heat_levels: { ardent: 0, bdc: 0, underworld: 0, fco: 0 },
       active_cases: [],
     };
-    const heatVals = Object.values(inv.heat_levels || {}).map((v) => Number(v) || 0);
-    const maxHeat = heatVals.length ? Math.max(...heatVals) : 0;
-    const heatPct = computeHeatPercent(inv.heat_levels);
-    const tension = maxHeat >= 4 ? "danger" : maxHeat >= 2 ? "alert" : maxHeat >= 1 ? "watch" : "calm";
+    const heatSummary = computeHeatSummary(inv);
+    const heatPct = heatSummary.percent;
+    const tension = heatSummary.tension;
     const verified = l.epistemic_ledger?.verified_evidence || [];
     const clues = l.epistemic_ledger?.unverified_clues || [];
 
@@ -3622,6 +3708,7 @@ function renderHud() {
         <div class="heat-thermo-track" role="progressbar" aria-label="Mức độ bị để mắt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${heatPct}">
           <div class="heat-thermo-fill" style="width:${heatPct}%"></div>
         </div>
+        <div class="heat-status-note">${escapeHtml(heatSummary.statusLine)}</div>
       </div>
       <div class="hud-box">
         <h4>Sự vụ đang theo</h4>
@@ -3716,7 +3803,9 @@ function renderHud() {
   }
 
   if (appState.activeHudTab === "map") {
-    const locs = parseAtlasLocations(appState.currentPack);
+    const allLocs = parseAtlasLocations(appState.currentPack);
+    const locs = allLocs.filter((x) => isLocationVisibleOnMap(x.id, l, slot));
+    const hiddenCount = Math.max(0, allLocs.length - locs.length);
     const filtered =
       appState.mapDistrictFilter === "ALL"
         ? locs
@@ -3752,16 +3841,27 @@ function renderHud() {
           .slice(0, 14)
           .map((loc) => {
             const isVisited = visited.has(loc.id);
+            const acc = evaluateLocationAccess(loc.id, l, slot);
+            const badgeTone =
+              acc.status === "blocked_link" || acc.status === "blocked_zone" || acc.status === "blocked_clearance" || acc.status === "locked"
+                ? "is-blocked"
+                : acc.status === "restricted" || acc.status === "hidden"
+                  ? "is-restricted"
+                  : acc.status === "pass_required" || acc.status === "requires_booth"
+                    ? "is-pass"
+                    : "is-granted";
             return `
-              <div style="border-top:1px solid var(--border);padding-top:0.4rem;">
+              <div style="border-top:1px solid var(--border);padding-top:0.42rem;">
                 <div class="row-gap" style="justify-content:space-between;align-items:flex-start;">
-                  <strong style="font-size:0.8rem">${escapeHtml(loc.id)} · ${escapeHtml(loc.name)}${isVisited ? '<span class="loc-visited-badge">Đã ghé</span>' : ""}</strong>
-                  <button type="button" class="chip-btn" data-travel-loc="${escapeHtml(loc.id)}" data-travel-name="${escapeHtml(loc.name)}">Đi</button>
+                  <strong style="font-size:0.8rem">${escapeHtml(loc.id)} · ${escapeHtml(loc.name)}${isVisited ? '<span class="loc-visited-badge">Đã ghé</span>' : ""}${acc.badge ? `<span class="loc-access-badge ${badgeTone}">${escapeHtml(acc.badge)}</span>` : ""}</strong>
+                  <button type="button" class="chip-btn" data-travel-loc="${escapeHtml(loc.id)}" data-travel-name="${escapeHtml(loc.name)}" data-travel-prompt="${escapeHtml(acc.travelPrompt)}">${escapeHtml(acc.buttonLabel)}</button>
                 </div>
                 <div class="muted" style="font-size:0.75rem">${escapeHtml(loc.role_hours)}</div>
+                ${acc.reason ? `<div class="loc-access-hint">${escapeHtml(acc.reason)}</div>` : ""}
               </div>`;
           })
           .join("")}
+        ${hiddenCount > 0 ? `<div class="map-fog-note">Còn ${hiddenCount} khu vực ẩn/hạn chế chưa lộ diện trên bản đồ dân sự.</div>` : ""}
       </div>`;
 
     $("#hudAtlasThumb").onclick = () =>
@@ -3779,7 +3879,15 @@ function renderHud() {
     wrap.querySelectorAll("[data-travel-loc]").forEach((btn) => {
       btn.onclick = () => {
         const inp = $("#chatInput");
-        inp.value = `*Mình di chuyển tới ${btn.dataset.travelName} (${btn.dataset.travelLoc}).*`;
+        const promptText =
+          btn.dataset.travelPrompt ||
+          `*Mình di chuyển tới ${btn.dataset.travelName} (${btn.dataset.travelLoc}).*`;
+        inp.value = promptText.includes(btn.dataset.travelName || "")
+          ? promptText
+          : promptText.replace(
+              btn.dataset.travelLoc,
+              `${btn.dataset.travelName} (${btn.dataset.travelLoc})`,
+            );
         autoGrowTextarea(inp, 180);
         inp.focus();
         if (window.innerWidth <= 960) setHudOpen(false);
@@ -3899,7 +4007,10 @@ function renderSingleMessageHtml(slot, m, idx) {
   const dividerHtml = m.sceneBreak
     ? `<div class="scene-divider" role="separator">
          <span class="scene-divider-line" aria-hidden="true"></span>
-         <span class="scene-divider-pill">${escapeHtml(m.sceneBreak.district)} · ${escapeHtml(m.sceneBreak.locationLabel)} · ${escapeHtml(m.sceneBreak.time)}</span>
+         <span class="scene-divider-pill">
+           <span class="scene-divider-loc">${escapeHtml(m.sceneBreak.district)} · ${escapeHtml(m.sceneBreak.locationLabel)}</span>
+           <span class="scene-divider-time">${escapeHtml(m.sceneBreak.time)}</span>
+         </span>
          <span class="scene-divider-line" aria-hidden="true"></span>
        </div>`
     : "";
@@ -4263,8 +4374,11 @@ async function sendNarrativeTurn(userText, options = {}) {
       toast("Bạn đã chơi thêm 30 lượt — nên mở ⚙ Cài đặt xuất tệp .nocsave để sao lưu an toàn.", "info");
     }
 
+    const ACT_RANK = { ACT_1: 1, ACT_2: 2, ACT_3: 3 };
     const suggestedAct = suggestActMode(updatedLedger);
-    if (suggestedAct !== updatedLedger.world_state.act_mode && !slot.actUpgradePrompted) {
+    const currentAct = updatedLedger.world_state.act_mode || "ACT_1";
+    if ((ACT_RANK[suggestedAct] || 1) > (ACT_RANK[currentAct] || 1)) {
+      slot.lastUpgradedAct = suggestedAct;
       slot.actUpgradePrompted = true;
       slot.ledger.world_state.act_mode = suggestedAct;
       await ensureActPack(suggestedAct);
@@ -4561,15 +4675,22 @@ function wireEvents() {
   const openWorldGuide = () => {
     window.location.href = "./guide/index.html";
   };
-  $("#btnSlotsWelcome").onclick = openWorldGuide;
-  $("#btnSlotsDemo").onclick = createQuickPreviewSlot;
-  $("#btnSlotsNew").onclick = openNewOnboarding;
-  $("#btnSlotsImport").onclick = () => $("#slotsImportFile").click();
-  $("#slotsImportFile").onchange = (e) => {
-    handleImportFile(e.target.files?.[0], false);
-    e.target.value = "";
-  };
-  $("#btnSlotsSettings").onclick = openSettingsModal;
+  if ($("#btnSlotsWelcome")) $("#btnSlotsWelcome").onclick = openWorldGuide;
+  if ($("#btnSlotsDemo")) $("#btnSlotsDemo").onclick = createQuickPreviewSlot;
+  if ($("#btnSlotsNew")) $("#btnSlotsNew").onclick = openNewOnboarding;
+  if ($("#btnSlotsImport")) {
+    $("#btnSlotsImport").onclick = () => {
+      $("#settingsModal")?.classList.add("hidden");
+      $("#slotsImportFile")?.click();
+    };
+  }
+  if ($("#slotsImportFile")) {
+    $("#slotsImportFile").onchange = (e) => {
+      handleImportFile(e.target.files?.[0], false);
+      e.target.value = "";
+    };
+  }
+  if ($("#btnSlotsSettings")) $("#btnSlotsSettings").onclick = openSettingsModal;
 
   // Onboarding
   $("#btnObCancel").onclick = () => {
@@ -4721,12 +4842,24 @@ function wireEvents() {
     else $("#advisorPanel").classList.add("closed");
   };
   $("#btnCloseAdvisor").onclick = () => $("#advisorPanel").classList.add("closed");
-  $("#btnPlaySlots").onclick = () => {
+  $("#btnPlaySlots")?.addEventListener("click", () => {
+    $("#settingsModal")?.classList.add("hidden");
     $("#advisorPanel").classList.add("closed");
     renderSlotList();
     showScreen("slots");
-  };
+  });
   $("#btnPlaySettings").onclick = openSettingsModal;
+  $("#btnToggleComposerTools")?.addEventListener("click", () => {
+    const panel = $("#composerToolsPanel");
+    const btn = $("#btnToggleComposerTools");
+    if (!panel || !btn) return;
+    const isOpen = panel.classList.toggle("hidden") === false;
+    btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    if (!isOpen) {
+      $("#quickActionsDrawer")?.classList.add("hidden");
+      $("#btnQuickActions")?.setAttribute("aria-expanded", "false");
+    }
+  });
 
   $$(".hud-tab").forEach((tab) => {
     tab.onclick = () => {
@@ -4762,6 +4895,7 @@ function wireEvents() {
   };
   $("#modelSelect").onchange = async () => {
     vault.data.prefs.defaultModel = $("#modelSelect").value;
+    syncComposerModelBadge();
     await vault.persist();
   };
 

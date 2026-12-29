@@ -347,6 +347,7 @@ export async function streamGemini({
   temperature = 0.85,
   maxOutputTokens = 4096,
   skipMigration = false,
+  responseMimeType = "",
 }) {
   const cleanKey = String(apiKey || "").trim();
   if (!cleanKey) {
@@ -359,13 +360,18 @@ export async function streamGemini({
     resolvedModel,
   )}:streamGenerateContent?alt=sse`;
 
+  const generationConfig = {
+    temperature,
+    topP: 0.95,
+    maxOutputTokens,
+  };
+  if (responseMimeType) {
+    generationConfig.responseMimeType = responseMimeType;
+  }
+
   const payload = {
     ...requestBody,
-    generationConfig: {
-      temperature,
-      topP: 0.95,
-      maxOutputTokens,
-    },
+    generationConfig,
     safetySettings: SAFETY_SETTINGS,
   };
 

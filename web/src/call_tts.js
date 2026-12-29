@@ -14,7 +14,7 @@ export const DEFAULT_CALL_VOICE_PREFS = {
 
 export const GEMINI_VOICE_OPTIONS = [
   { id: "Orus", label: "Orus — Trầm chắc · điềm tĩnh" },
-  { id: "Fenrir", label: "Fenrir — Năng động · hơi nhám" },
+  { id: "Iapetus", label: "Iapetus — Rõ ràng · tự nhiên" },
   { id: "Algieba", label: "Algieba — Trầm mượt · lịch lãm" },
   { id: "Enceladus", label: "Enceladus — Trầm nhẹ · ấm êm" },
   { id: "Puck", label: "Puck — Sáng · trẻ trung" },
@@ -33,7 +33,7 @@ export const DEFAULT_NPC_VOICE_PROFILES = {
     preview: "Adrian nghe. Có chuyện gì thì nói ngắn gọn thôi.",
   },
   "NPC-CORE-KAEL": {
-    voiceName: "Fenrir",
+    voiceName: "Iapetus",
     pitch: 0.96,
     rate: 1.04,
     style: "natural, slightly gritty, casual and lively",
