@@ -345,9 +345,10 @@ export async function streamGemini({
   onChunk,
   signal,
   temperature = 0.85,
-  maxOutputTokens = 4096,
+  maxOutputTokens = 8192,
   skipMigration = false,
   responseMimeType = "",
+  thinkingBudget = null,
 }) {
   const cleanKey = String(apiKey || "").trim();
   if (!cleanKey) {
@@ -368,24 +369,35 @@ export async function streamGemini({
   if (responseMimeType) {
     generationConfig.responseMimeType = responseMimeType;
   }
+  if (Number.isFinite(thinkingBudget) && thinkingBudget >= 0) {
+    generationConfig.thinkingConfig = { thinkingBudget: Math.floor(thinkingBudget) };
+  }
 
-  const payload = {
-    ...requestBody,
-    generationConfig,
-    safetySettings: SAFETY_SETTINGS,
+  const sendPost = async (cfg) => {
+    const payload = {
+      ...requestBody,
+      generationConfig: cfg,
+      safetySettings: SAFETY_SETTINGS,
+    };
+    try {
+      return await fetchWithApiKey(url, cleanKey, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal,
+      });
+    } catch (err) {
+      if (err.name === "AbortError") throw err;
+      throw new Error("Không kết nối được tới máy chủ Google Gemini. Kiểm tra mạng Internet của bạn.");
+    }
   };
 
-  let res;
-  try {
-    res = await fetchWithApiKey(url, cleanKey, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal,
-    });
-  } catch (err) {
-    if (err.name === "AbortError") throw err;
-    throw new Error("Không kết nối được tới máy chủ Google Gemini. Kiểm tra mạng Internet của bạn.");
+  let res = await sendPost(generationConfig);
+  // Automatic retry without thinkingConfig if a model rejects it with HTTP 400
+  if (!res.ok && res.status === 400 && generationConfig.thinkingConfig) {
+    const fallbackCfg = { ...generationConfig };
+    delete fallbackCfg.thinkingConfig;
+    res = await sendPost(fallbackCfg);
   }
 
   if (!res.ok) {
@@ -407,37 +419,47 @@ export async function streamGemini({
   let fullText = "";
   let finishReason = null;
 
+  const processSseLine = (line) => {
+    if (!line.startsWith("data:")) return;
+    const dataStr = line.slice(5).trim();
+    if (!dataStr || dataStr === "[DONE]") return;
+    try {
+      const evt = JSON.parse(dataStr);
+      if (evt?.promptFeedback?.blockReason) {
+        const err = new Error("Nội dung tạm bị bộ lọc an toàn của Gemini chặn. Bạn có thể thử lại với văn phong điện ảnh tiết chế.");
+        err.code = "SAFETY_BLOCK";
+        throw err;
+      }
+      const cand = evt?.candidates?.[0];
+      if (cand?.finishReason) finishReason = cand.finishReason;
+      const textPart = (cand?.content?.parts || [])
+        .filter((p) => typeof p.text === "string" && !p.thought)
+        .map((p) => p.text)
+        .join("");
+      if (textPart) {
+        fullText += textPart;
+        if (onChunk) onChunk(textPart);
+      }
+    } catch (err) {
+      if (err.code === "SAFETY_BLOCK") throw err;
+    }
+  };
+
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     sseBuffer += decoder.decode(value, { stream: true });
     const lines = sseBuffer.split(/\r?\n/);
     sseBuffer = lines.pop() || "";
-
     for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const dataStr = line.slice(5).trim();
-      if (!dataStr || dataStr === "[DONE]") continue;
-      try {
-        const evt = JSON.parse(dataStr);
-        if (evt?.promptFeedback?.blockReason) {
-          const err = new Error("Nội dung tạm bị bộ lọc an toàn của Gemini chặn. Bạn có thể thử lại với văn phong điện ảnh tiết chế.");
-          err.code = "SAFETY_BLOCK";
-          throw err;
-        }
-        const cand = evt?.candidates?.[0];
-        if (cand?.finishReason) finishReason = cand.finishReason;
-        const textPart = (cand?.content?.parts || [])
-          .filter((p) => typeof p.text === "string" && !p.thought)
-          .map((p) => p.text)
-          .join("");
-        if (textPart) {
-          fullText += textPart;
-          if (onChunk) onChunk(textPart);
-        }
-      } catch (err) {
-        if (err.code === "SAFETY_BLOCK") throw err;
-      }
+      processSseLine(line);
+    }
+  }
+
+  sseBuffer += decoder.decode();
+  if (sseBuffer.trim()) {
+    for (const line of sseBuffer.split(/\r?\n/)) {
+      processSseLine(line);
     }
   }
 

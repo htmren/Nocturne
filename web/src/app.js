@@ -2076,11 +2076,11 @@ function renderTypingIndicatorHtml(label = "Đang suy nghĩ") {
   return `<div class="typing-indicator" role="status" aria-label="${escapeHtml(label)}"><span></span><span></span><span></span></div>`;
 }
 
-function formatInlineMarkdown(escapedLine, { actionItalic = false } = {}) {
+function formatInlineMarkdown(escapedLine, { actionItalic = false, allowCodePill = true } = {}) {
   const codeTokens = [];
   let s = String(escapedLine || "").replace(/`([^`\n]+)`/g, (_, code) => {
     const idx = codeTokens.length;
-    codeTokens.push(`<code>${code}</code>`);
+    codeTokens.push(allowCodePill ? `<code>${code}</code>` : code);
     return `\u0000CODE_${idx}\u0000`;
   });
   const emOpen = actionItalic ? '<em class="action-line">' : "<em>";
@@ -2130,7 +2130,7 @@ function formatMarkdownBlocks(text, { narrative = false } = {}) {
     if (headingMatch) {
       closeList();
       const cls = narrative ? "msg-heading" : "adv-heading";
-      html.push(`<p class="${cls}">${formatInlineMarkdown(escapeHtml(headingMatch[1].trim()), { actionItalic: narrative })}</p>`);
+      html.push(`<p class="${cls}">${formatInlineMarkdown(escapeHtml(headingMatch[1].trim()), { actionItalic: narrative, allowCodePill: !narrative })}</p>`);
       continue;
     }
     const ulMatch = line.match(/^[-•*]\s+(.+)$/);
@@ -2140,7 +2140,7 @@ function formatMarkdownBlocks(text, { narrative = false } = {}) {
         html.push("<ul>");
         listType = "ul";
       }
-      html.push(`<li>${formatInlineMarkdown(escapeHtml(ulMatch[1]), { actionItalic: narrative })}</li>`);
+      html.push(`<li>${formatInlineMarkdown(escapeHtml(ulMatch[1]), { actionItalic: narrative, allowCodePill: !narrative })}</li>`);
       continue;
     }
     const olMatch = line.match(/^\d+\.\s+(.+)$/);
@@ -2150,21 +2150,21 @@ function formatMarkdownBlocks(text, { narrative = false } = {}) {
         html.push("<ol>");
         listType = "ol";
       }
-      html.push(`<li>${formatInlineMarkdown(escapeHtml(olMatch[1]), { actionItalic: narrative })}</li>`);
+      html.push(`<li>${formatInlineMarkdown(escapeHtml(olMatch[1]), { actionItalic: narrative, allowCodePill: !narrative })}</li>`);
       continue;
     }
 
     closeList();
     if (narrative) {
       if (line.startsWith('"') || line.startsWith("“") || /^[^:]{2,32}:\s*["“]/.test(line)) {
-        html.push(`<p class="dialogue-line">${formatInlineMarkdown(escapeHtml(line), { actionItalic: true })}</p>`);
+        html.push(`<p class="dialogue-line">${formatInlineMarkdown(escapeHtml(line), { actionItalic: true, allowCodePill: false })}</p>`);
       } else if (isPureActionLine(line)) {
-        html.push(`<p class="action-line">${formatInlineMarkdown(escapeHtml(line.slice(1, -1)), { actionItalic: false })}</p>`);
+        html.push(`<p class="action-line">${formatInlineMarkdown(escapeHtml(line.slice(1, -1)), { actionItalic: false, allowCodePill: false })}</p>`);
       } else {
-        html.push(`<p>${formatInlineMarkdown(escapeHtml(line), { actionItalic: true })}</p>`);
+        html.push(`<p>${formatInlineMarkdown(escapeHtml(line), { actionItalic: true, allowCodePill: false })}</p>`);
       }
     } else {
-      html.push(`<p>${formatInlineMarkdown(escapeHtml(line), { actionItalic: false })}</p>`);
+      html.push(`<p>${formatInlineMarkdown(escapeHtml(line), { actionItalic: false, allowCodePill: true })}</p>`);
     }
   }
   closeList();
@@ -2172,7 +2172,8 @@ function formatMarkdownBlocks(text, { narrative = false } = {}) {
 }
 
 function formatNarrativeHtml(text) {
-  return formatMarkdownBlocks(text, { narrative: true });
+  const cleaned = String(text || "").replace(/\s*\(\s*`?#[0-9A-Fa-f]{6}`?\s*\)/g, "");
+  return formatMarkdownBlocks(cleaned, { narrative: true });
 }
 
 function formatAdvisorHtml(text) {
@@ -3284,41 +3285,41 @@ function buildOpeningStoryMessage(slot, pack) {
   const districtWakeBeats = {
     Midtown:
       "*Rầm.*\n\n" +
-      "Cửa chắn ngoài hành lang Midtown sập xuống nửa nấc. Tiếng quạt thông gió kéo trở lại theo nhịp đều đặn của ca sáng.\n\n" +
-      "Ánh sáng xám nhạt lọt qua rèm, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+      "Cửa chắn sắt ngoài hành lang Midtown sập xuống nửa nấc. Quạt thông gió khởi động lại, kéo theo tiếng ù đều của ca sáng.\n\n" +
+      "Ánh sáng xám nhạt len qua khe rèm, vắt ngang mặt bàn trống trơn — chẳng còn vệt sẫm nào ở đó. Giấc mơ đứt gãy ở một chỗ không ai buồn vá.",
     Aurelia:
       "*Tách.*\n\n" +
-      "Rèm kính cách âm tầng cao Aurelia tự động trượt mở nửa nấc. Nhịp điều hòa êm ru kéo căn phòng trở lại đúng guồng ca sáng.\n\n" +
-      "Thứ nắng sớm nhân tạo nhạt màu cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+      "Rèm kính cách âm tầng cao Aurelia tự trượt mở nửa nấc. Nhịp điều hòa êm ru kéo căn phòng trở lại đúng guồng ca sáng.\n\n" +
+      "Thứ nắng sớm nhân tạo nhạt màu vắt ngang mặt bàn trống trơn — chẳng còn vệt sẫm nào ở đó. Giấc mơ đứt gãy ở một chỗ không ai buồn vá.",
     Underline:
       "*Rầm.*\n\n" +
-      "Chuyến tàu hàng đầu ngày chạy qua trần thép tầng ngầm Underline làm khung cửa rung nhẹ một nhịp. Tiếng quạt hút ẩm kéo trở lại đều đặn theo ca sáng.\n\n" +
-      "Ánh đèn hành lang hắt qua khe cửa, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+      "Chuyến tàu hàng đầu ngày chạy qua trần thép tầng ngầm Underline làm khung cửa rung nhẹ một nhịp. Quạt hút ẩm khởi động lại, kéo theo tiếng ù đều của ca sáng.\n\n" +
+      "Ánh đèn hành lang hắt qua khe cửa, vắt ngang mặt bàn trống trơn — chẳng còn vệt sẫm nào ở đó. Giấc mơ đứt gãy ở một chỗ không ai buồn vá.",
     "Zero District":
       "*Cạch.*\n\n" +
       "Gió biển ngoài rìa Zero District đập mạnh vào khung cửa không sóng. Mùi muối ẩm và tiếng sóng xa kéo căn phòng trở về thực tại ca sáng.\n\n" +
-      "Ánh trời xám thật lọt qua khe rèm, cắt ngang mặt bàn. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+      "Ánh trời xám thật len qua khe rèm, vắt ngang mặt bàn trống trơn — chẳng còn vệt sẫm nào ở đó. Giấc mơ đứt gãy ở một chỗ không ai buồn vá.",
     "The Ether":
       "*Tít.*\n\n" +
       "Chuỗi khung sáng của The Ether tự đồng bộ lại theo chu kỳ đầu ngày. Dòng nhiễu nền lắng xuống, trả lại sự yên tĩnh phẳng lặng quen thuộc.\n\n" +
-      "Vệt sáng mờ cắt ngang mặt bàn làm việc. Giấc mơ đã đứt gãy ở một chỗ không ai buồn vá lại.",
+      "Vệt sáng mờ vắt ngang mặt bàn làm việc trống trơn — chẳng còn dấu vết nào ở đó. Giấc mơ đứt gãy ở một chỗ không ai buồn vá.",
   };
   const wakeBeat = districtWakeBeats[ws.district] || districtWakeBeats.Midtown;
 
   return (
     "*Ngắt mạch.*\n\n" +
-    "*Không tiếng còi. Không tần số. Chỉ có nước trượt dọc theo mặt kính dày như thể cả một vùng trời đang dốc xuống từ phía bên kia thành phố.*\n\n" +
-    "Có ai đứng ở cuối dãy đèn cũ không.\n\n" +
-    "Một bóng dáng rất mỏng, đứng sai góc so với nguồn sáng. Tóc ướt sẫm, vai hơi rũ — giống tư thế của kẻ đã đợi quá lâu đến mức quên mất mình đang đợi ai.\n\n" +
+    "*Không tiếng còi. Không tần số. Chỉ có dòng nước đặc quánh trườn dọc khung cửa kính lớn, như thể cả bầu trời đang đổ nghiêng vào một căn phòng không có lối thoát.*\n\n" +
+    "Cuối dãy đèn đường mờ nhòe ngoài kia có ai đang đứng không.\n\n" +
+    "Một bóng dáng mảnh, đứng lệch khỏi vệt sáng. Tóc ướt sẫm bết vào gáy, vai hơi rũ — giống tư thế của người đã đứng đợi quá lâu đến mức quên mất mình đang chờ ai.\n\n" +
     "*Tách.*\n\n" +
-    "Một giọt gì đó rơi lên mặt bàn kim loại. Không phải mưa. Quá đặc, quá chậm, và mang mùi đồng oxy hóa lẫn giấy cũ bị ẩm mốc qua nhiều mùa.\n\n" +
-    "Ở đâu đó, rất xa, một cuốn băng từ quay ngược chiều. Tiếng rít nhỏ như răng cưa cạ vào nhau. Có thứ đã từng được giữ lại rất kỹ trong ngăn kéo ký ức, rồi bị ai đó bẻ gãy đúng nửa chừng chỉ để xem bên trong còn gì.\n\n" +
-    "Một ngón tay áp vào mặt kính từ phía bên kia.\n\n" +
-    "Không có hơi ấm. Cũng chẳng đủ lạnh để gọi là băng. Chỉ là một vệt mờ tròn, run rẩy, rồi tan ra thành những đường chỉ mảnh chạy xuống mép khung.\n\n" +
+    "Một giọt chất lỏng màu gỉ rơi xuống mặt bàn kim loại ngay trước tầm mắt. Không phải mưa. Quá đặc, quá chậm, bốc lên mùi đồng oxy hóa lẫn trang giấy cũ ngấm ẩm nhiều năm.\n\n" +
+    "Từ góc khuất sâu trong phòng, một cuộn băng từ rít lên rồi quay ngược chiều. Cứ như có ai đó vừa bẻ gãy một ký ức đúng nửa chừng chỉ để nghe tiếng rạn.\n\n" +
+    "Một đầu ngón tay áp lên mặt kính từ phía bên kia.\n\n" +
+    "Không ấm, cũng chẳng đủ lạnh để gọi là băng. Chỉ là một quầng mờ run rẩy, rồi xé thành những sợi nước mảnh chảy tuột xuống bệ cửa.\n\n" +
     "*Khựng.*\n\n" +
     "*00:00:00.*\n\n" +
-    "Nhịp đếm hụt đi một nhịp ngắn ngủi — đủ để người ta kịp nhận ra mình chưa từng thở hết một câu.\n\n" +
-    "Rồi âm thanh ấy trượt sát qua mang tai. Mỏng. Đứt quãng. Nặng trĩu sự chịu đựng đến mức suýt vỡ, nhưng cuối cùng lại bật ra một tiếng cười khẽ — khô, nhạt, như tiếng giấy mỏng bị gió lùa qua khe cửa:\n\n" +
+    "Nhịp đếm hụt mất một nhịp ngắn — vừa đủ để nhận ra lồng ngực chưa kịp thở hết một hơi.\n\n" +
+    "Rồi giọng nói ấy lướt sát mang tai. Mỏng, đứt quãng, nén chặt sự chịu đựng đến mức suýt vỡ — rồi bật ra một tiếng cười khẽ, khô như tờ giấy mỏng bị gió lùa qua khe cửa:\n\n" +
     '*\"Khi ánh sáng đầu tiên của ngày mới rọi xuống thành phố này, thứ ngủ quên trong bóng tối sẽ cựa mình tỉnh dậy.\"*\n\n' +
     `${wakeBeat}\n\n` +
     "Kim giây trên chiếc đồng hồ cũ chần chừ thêm một tích tắc, đủ lâu để thứ gì đó trong bóng tối nhận ra căn phòng vừa có người mở mắt.\n\n" +
@@ -4281,20 +4282,23 @@ async function sendNarrativeTurn(userText, options = {}) {
       syncScrollBottomBtn();
     }, 60);
 
+    let streamFinishReason = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       filter = createDeltaStreamFilter();
       visibleSoFar = "";
+      streamFinishReason = null;
       aiMsg.text = "";
       aiMsg.pending = true;
       $("#activeModelStatus").textContent = `Đang viết (${activeModel})...`;
 
       try {
-        await streamGemini({
+        const res = await streamGemini({
           apiKey: vault.data.apiKey,
           model: activeModel,
           requestBody,
           signal: appState.abortCtrl.signal,
-          maxOutputTokens: 4096,
+          maxOutputTokens: 8192,
+          thinkingBudget: 1024,
           skipMigration: isLiveAvailableModel(activeModel),
           onChunk: (chunk) => {
             const clean = filter.push(chunk);
@@ -4306,6 +4310,7 @@ async function sendNarrativeTurn(userText, options = {}) {
             }
           },
         });
+        streamFinishReason = res?.finishReason || null;
         streamUpdater.flush();
         break;
       } catch (streamErr) {
@@ -4326,6 +4331,13 @@ async function sendNarrativeTurn(userText, options = {}) {
     aiMsg.text = fin.prose || visibleSoFar;
     aiMsg.pending = false;
     aiMsg.parseWarning = fin.parseWarning;
+    if (!aiMsg.parseWarning) {
+      if (streamFinishReason === "MAX_TOKENS") {
+        aiMsg.parseWarning = 'Phản hồi chạm trần độ dài (MAX_TOKENS) nên bị ngắt giữa chừng — hãy bấm "Tạo lại (Reroll)" để AI viết trọn vẹn.';
+      } else if (["SAFETY", "RECITATION", "PROHIBITED_CONTENT"].includes(streamFinishReason)) {
+        aiMsg.parseWarning = `Phản hồi bị bộ lọc Gemini dừng giữa chừng (${streamFinishReason}) — bạn có thể bấm "Tạo lại (Reroll)".`;
+      }
+    }
 
     const effectiveDelta = mergeFallbackDelta(fin.delta, trimmed, aiMsg.text, snapshotBefore);
     const updatedLedger = applyLedgerDelta(snapshotBefore, effectiveDelta, { userText: trimmed });

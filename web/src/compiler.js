@@ -123,6 +123,12 @@ function buildFilteredRulesText(packPayload, ledger, activeIds = []) {
   return blocks.join("\n\n");
 }
 
+function stripDesignHexCodes(text = "") {
+  return String(text || "")
+    .replace(/\s*\(\s*`?#[0-9A-Fa-f]{6}`?\s*\)/g, "")
+    .replace(/`#[0-9A-Fa-f]{6}`/g, "");
+}
+
 function getDistrictPackHints(packPayload, district, locationId, activeSideGigs) {
   const hookList = packPayload?.hooks_index?.hooks || [];
   const activeHooks = hookList.filter((h) => {
@@ -143,7 +149,12 @@ function getDistrictPackHints(packPayload, district, locationId, activeSideGigs)
     if (subs.length || gigs.length) {
       districtBlocks.push({
         pack_id: p.pack_id,
-        sub_locations: subs.map((s) => ({ id: s.id, name: s.name, atmosphere: s.atmosphere, key_features: s.key_features })),
+        sub_locations: subs.map((s) => ({
+          id: s.id,
+          name: s.name,
+          atmosphere: stripDesignHexCodes(s.atmosphere),
+          key_features: s.key_features,
+        })),
         side_gigs: gigs.map((g) => ({ id: g.id, title: g.title, objective: g.objective, rewards: g.rewards })),
       });
     }
@@ -153,7 +164,9 @@ function getDistrictPackHints(packPayload, district, locationId, activeSideGigs)
     activeHooks: activeHooks.map((h) => ({
       entity_id: h.entity_id,
       trigger_rule: h.trigger_rule,
-      payload: h.private_hook_payload,
+      payload: typeof h.private_hook_payload === "string"
+        ? stripDesignHexCodes(h.private_hook_payload)
+        : h.private_hook_payload,
     })),
     districtBlocks,
   };
@@ -285,14 +298,16 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
     [/^##\s+IV\.\s+THANG NGUY HIỂM/i],
   );
 
-  const staticWorldContext = [
-    packPayload?.distilled_world?.["00_World_Politics_Tech_Core"] || "",
-    factionsFiltered,
-    worldClockStatic,
-  ]
-    .filter(Boolean)
-    .join("\n\n---\n\n")
-    .replace(/\n{3,}/g, "\n\n");
+  const staticWorldContext = stripDesignHexCodes(
+    [
+      packPayload?.distilled_world?.["00_World_Politics_Tech_Core"] || "",
+      factionsFiltered,
+      worldClockStatic,
+    ]
+      .filter(Boolean)
+      .join("\n\n---\n\n")
+      .replace(/\n{3,}/g, "\n\n"),
+  );
 
   const castSlice = sliceCastModules(packPayload, ledger, activeIds);
   const { activeHooks, districtBlocks } = getDistrictPackHints(
@@ -388,7 +403,7 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
       gmPrompt,
       rulesText,
       `### THẾ GIỚI & TỔ CHỨC (${ws.act_mode})\n${staticWorldContext}`,
-      "### VĂN PHONG TƯƠNG TÁC ĐỜI SỐNG\nĐoạn giấc mơ mở đầu chỉ là phần dẫn chuyện; từ lượt chơi thực tế trở đi, luôn viết rõ ràng, mạch lạc, giàu chi tiết đời thường tự nhiên và dễ theo dõi — không lạm dụng văn phong mơ hồ hay ẩn dụ khó hiểu.",
+      "### VĂN PHONG TƯƠNG TÁC ĐỜI SỐNG\nĐoạn giấc mơ mở đầu chỉ là phần dẫn chuyện; từ lượt chơi thực tế trở đi, luôn viết rõ ràng, mạch lạc, giàu chi tiết đời thường tự nhiên và dễ theo dõi — không lạm dụng văn phong mơ hồ hay ẩn dụ khó hiểu.\nTUYỆT ĐỐI KHÔNG viết mã màu hex (VD `#2563EB`), KHÔNG dùng dấu backtick (`` ` ``) và KHÔNG chèn mã địa điểm kiểu `MID-04` hay `UND-01` vào văn xuôi kể chuyện — hãy gọi bằng tên tự nhiên tiếng Việt (chỉ dùng mã Atlas trong khối JSON Delta ẩn ở cuối).",
       "### CHỈ DẪN VIẾT npc_hypothesis (CHO JSON DELTA)\nTrong `relationship_patches`, luôn viết `npc_hypothesis` theo mẫu `\"Nhãn gọi ngắn | 1 câu nhận xét trực tiếp của nhân vật về MC\"` (VD: `\"Đồ phiền phức đáng để tâm | Trẻ con hết sức, vậy mà bảo đuổi đi lại chẳng đành.\"` hoặc `\"Thỏ nhỏ thích đi đêm | Cứ tự chuốc rắc rối, nhưng lại khiến người ta không yên tâm nổi.\"`). Giọng tự nhiên đúng tính cách từng người — hơi trách cứ, trêu chọc hoặc cảnh giác bề ngoài nhưng giấu sự để tâm bên trong; không viết câu thơ ẩn dụ xa cách, không ghi điểm số hay tên biến kỹ thuật.",
       // === DYNAMIC SUFFIX (changes per MC / location / turn) ===
       identityLock,
