@@ -3490,6 +3490,10 @@ body[data-district="The Ether"] .workspace-scrim {
   background: rgba(16, 185, 129, 0.22);
   border-color: rgba(52, 211, 153, 0.72);
 }
+.hud-call-btn.is-no-signal {
+  opacity: 0.58;
+  border-style: dashed;
+}
 .hud-call-history summary {
   cursor: pointer;
   font-size: 0.82rem;

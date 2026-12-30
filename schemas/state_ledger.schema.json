@@ -100,7 +100,7 @@
           "type": "integer",
           "minimum": 18,
           "maximum": 99,
-          "description": "Bắt buộc 18+ cho các tuyến lãng mạn/thân mật; dùng để hiệu chỉnh đại từ theo chênh lệch tuổi với 5 nam chính (28-32)."
+          "description": "Bắt buộc 18+ cho các tuyến lãng mạn/thân mật; dùng để hiệu chỉnh đại từ theo chênh lệch tuổi với 5 nam chính (28-34)."
         },
         "pronouns_public": {
           "type": "string",

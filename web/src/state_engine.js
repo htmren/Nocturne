@@ -8,6 +8,7 @@
 
 import { USER_TRAVEL_RE, guardHardLocationTransition } from "./access_gate.js";
 import { applyHeatUpdates, ensureHeatPoints } from "./heat_engine.js";
+import { parsePronounPair } from "./pronoun_gender_engine.js";
 
 export const CORE_CAST = [
   {
@@ -762,7 +763,15 @@ export function applyLedgerDelta(prevLedger, delta, options = {}) {
         rel.realization_shift_state = "realization_friction";
       }
       if (typeof patch.active_pronoun_pair === "string" && patch.active_pronoun_pair.trim().length >= 3) {
-        rel.active_pronoun_pair = patch.active_pronoun_pair.trim().slice(0, 40);
+        const nextPair = patch.active_pronoun_pair.trim().slice(0, 40);
+        const pubTarget = parsePronounPair(next.mc_profile?.pronouns_public || "tôi - cậu").target.toLowerCase();
+        const intPrefRaw = String(next.mc_profile?.pronouns_intimate_pref || "auto").toLowerCase();
+        const mcAllowsCo = pubTarget === "cô" || /(?:^|[-–\s])cô(?:$|\s)/.test(intPrefRaw);
+        const incomingTarget = parsePronounPair(nextPair).target.toLowerCase();
+        const isFemaleDrift = !mcAllowsCo && /^(cô|cô ấy|nàng)$/.test(incomingTarget);
+        if (!isFemaleDrift) {
+          rel.active_pronoun_pair = nextPair;
+        }
       }
       if (typeof patch.npc_hypothesis === "string" && patch.npc_hypothesis.trim()) {
         rel.npc_hypothesis = patch.npc_hypothesis.trim().slice(0, 300);

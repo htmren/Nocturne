@@ -3644,7 +3644,10 @@ function renderHud() {
             </div>
             <span class="hud-nickname">${escapeHtml(tag)}</span>
             <p class="hud-impression">“${escapeHtml(note)}”</p>
-            <button type="button" class="hud-call-btn" data-call-npc="${c.id}">📞 Gọi ${escapeHtml(c.name.split(" ")[0])}</button>
+            ${(() => {
+              const isZeroNoSignal = l.world_state?.district === "Zero District";
+              return `<button type="button" class="hud-call-btn${isZeroNoSignal ? " is-no-signal" : ""}" data-call-npc="${c.id}">${isZeroNoSignal ? "📵 Mất sóng (Zero District)" : `📞 Gọi ${escapeHtml(c.name.split(" ")[0])}`}</button>`;
+            })()}
             ${
               unlocked04
                 ? `<button type="button" class="hud-polaroid-btn" data-open-intimate="${c.id}">
