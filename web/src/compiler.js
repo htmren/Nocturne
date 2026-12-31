@@ -172,10 +172,117 @@ function getDistrictPackHints(packPayload, district, locationId, activeSideGigs)
   };
 }
 
+const CAST_NAME_TO_ID = [
+  ["Adrian Voss", "NPC-CORE-ADRIAN-VOSS"],
+  ["Kael", "NPC-CORE-KAEL"],
+  ["Lucien Ardent", "NPC-CORE-LUCIEN-ARDENT"],
+  ["Vincent Hale", "NPC-CORE-VINCENT-HALE"],
+  ["Soren Vale", "NPC-CORE-SOREN-VALE"],
+];
+
+function extractCastIdsFromEvent(characterLabel = "") {
+  const txt = String(characterLabel || "");
+  const ids = [];
+  for (const [name, id] of CAST_NAME_TO_ID) {
+    if (txt.includes(name)) ids.push(id);
+  }
+  return ids;
+}
+
+function buildEncounterDirectorBlock(packPayload, ledger, activeIds = []) {
+  if (Array.isArray(activeIds) && activeIds.length > 0) return "";
+  const ws = ledger?.world_state || {};
+  const rels = ledger?.relationships_5d || {};
+  const turnCount = Number(ledger?.memory_layers?.turn_count) || 0;
+  const curLoc = String(ws.location_id || "").trim().toUpperCase();
+  const curDistrict = ws.district || "Midtown";
+
+  const metIds = new Set(
+    Object.entries(rels)
+      .filter(([, r]) => r?.met_in_game)
+      .map(([id]) => id),
+  );
+  const metCount = metIds.size;
+
+  const allSol = [];
+  for (const p of packPayload?.world_packs || []) {
+    for (const ev of p.slice_of_life_events || []) {
+      if (!ev?.id) continue;
+      const isCross = String(ev.id).startsWith("SOL-CROSS-") || String(ev.character || "").includes("&");
+      if (metCount === 0 && isCross) continue;
+      const evIds = extractCastIdsFromEvent(ev.character);
+      const hasUnmet = evIds.some((id) => !metIds.has(id));
+      allSol.push({ ev, hasUnmet });
+    }
+  }
+
+  const sortUnmetFirst = (a, b) => Number(b.hasUnmet) - Number(a.hasUnmet);
+  const exactLoc = allSol
+    .filter((item) => String(item.ev.location_id || "").toUpperCase() === curLoc)
+    .sort(sortUnmetFirst);
+  const districtMatches = allSol
+    .filter(
+      (item) =>
+        item.ev.district === curDistrict &&
+        String(item.ev.location_id || "").toUpperCase() !== curLoc,
+    )
+    .sort(sortUnmetFirst);
+
+  const zeroFallback = curDistrict === "Zero District" && metCount === 0;
+  if (!zeroFallback && metCount >= 2 && exactLoc.length === 0) return "";
+
+  const chosen =
+    metCount === 0 && turnCount < 2 && exactLoc.length === 0
+      ? []
+      : [...exactLoc, ...districtMatches].slice(0, metCount >= 1 && exactLoc.length === 0 ? 1 : 2).map((x) => ({
+          id: x.ev.id,
+          character: x.ev.character,
+          location_id: x.ev.location_id,
+          trigger_condition: stripDesignHexCodes(x.ev.trigger_condition || ""),
+          scene_prompt: stripDesignHexCodes(x.ev.scene_prompt || ""),
+          sample_dialogue: stripDesignHexCodes(x.ev.sample_dialogue || ""),
+          epistemic_note: stripDesignHexCodes(x.ev.epistemic_note || ""),
+        }));
+
+  const lines = ["### ĐẠO DIỄN NHỊP GẶP MẶT (ENCOUNTER DIRECTOR)"];
+  if (metCount === 0 && (exactLoc.length > 0 || turnCount >= 2)) {
+    lines.push(
+      `- Trạng thái: MC chưa gặp nam chính nào (lượt ${turnCount}). **Lượt này nên tạo 1 cú chạm mặt đời thường tự nhiên với ĐÚNG 1 nam chính phù hợp bối cảnh hiện tại** (lướt qua, cùng trú mưa, đợi chung chuyến tàu hoặc chạm mặt ở quầy hàng — linh hoạt điều chỉnh giờ/không khí cho khớp cảnh, giữ nguyên 100% quyền tự quyết của MC).`,
+    );
+    lines.push(
+      "- Khi nhân vật xuất hiện: cập nhật `world_patch.active_characters_in_scene`, đặt `met_in_game: true` và viết `npc_hypothesis` trong `relationship_patches`.",
+    );
+  } else if (metCount === 0) {
+    lines.push(
+      "- Trạng thái: Đầu game (chưa gặp nam chính nào). Có thể giữ nhịp khởi đầu tự nhiên hoặc thả thoáng bóng 1 nhân vật địa phương; các lượt tiếp theo (hoặc khi MC tới điểm neo như ga tàu/hiệu sách/chợ/viện) sẽ đẩy tình huống chạm mặt rõ hơn.",
+    );
+  } else if (exactLoc.length > 0) {
+    lines.push(
+      "- Địa điểm hiện tại trùng sự kiện đời thường gợi ý (`SOL-*`). Có thể lồng ghép tự nhiên nếu khớp hành động MC (tùy chọn, không ép buộc).",
+    );
+  } else if (districtMatches.length > 0) {
+    lines.push(
+      "- Gợi ý tình huống đời thường cùng đặc khu (tùy chọn nếu MC muốn mở rộng tương tác).",
+    );
+  }
+
+  if (zeroFallback) {
+    lines.push(
+      "- Vùng đệm Zero District (`ZRO-06` / bến xuồng `MID-08`): tôn trọng vùng chết sóng & rào phong tỏa; nếu phù hợp có thể cho Kael ghé thu gom linh kiện ngoài rìa vịnh, Adrian rà soát an ninh vành đai, hoặc Lucien quan sát từ xa.",
+    );
+  }
+
+  if (chosen.length > 0) {
+    lines.push(`- Gợi ý sự kiện \`SOL-*\` (tối đa ${chosen.length}): ${JSON.stringify(chosen, null, 0)}`);
+  }
+
+  return lines.join("\n");
+}
+
 export const CAST_VOICE_FINGERPRINTS = {
   "NPC-CORE-ADRIAN-VOSS": {
     name: "Adrian Voss",
-    district: "Midtown (MID-01 / MID-03 / MID-05 / MID-06)",
+    district: "Midtown (MID-01 / MID-03 / MID-04 / MID-05 / MID-06)",
     cadence: "Câu ngắn 5–12 từ, gãy gọn, chủ–vị rõ ràng; mở đầu bằng kết luận, giờ giấc hoặc sự việc. Gần như KHÔNG dùng từ đệm cảm thán (à, nhé, nhỉ, đấy).",
     lexicon: "quy trình, ca trực, chốt, biên bản, đúng giờ, tự giữ liên lạc, đường lui.",
     careStyle: "Ra lệnh ngắn mang tính bảo vệ thực tế ('Mặc thêm áo. Về tới sảnh thì nhắn một dòng.'), không giải thích dài.",
@@ -238,7 +345,7 @@ function buildCastOverviewRoster() {
   );
   return (
     "## DÀN NHÂN VẬT NÒNG CỐT (CHƯA KHÓA TRONG CẢNH — TÓM TẮT NHẬN DIỆN & GIỌNG NÓI)\n" +
-    "Mặc định ưu tiên Slice-of-Life với cư dân nền đa văn hóa hoặc 10 NPC nòng cốt; chỉ đưa tối đa 1 nam chính vào cảnh khi đúng địa bàn/bối cảnh tự nhiên. Nếu cho gặp, PHẢI bám đúng dấu vân tay ngôn ngữ dưới đây ngay từ câu thoại đầu tiên:\n" +
+    "Giữ nhịp Slice-of-Life tự nhiên; đưa tối đa 1 nam chính vào cảnh khi đúng địa bàn, khớp sự kiện SOL-* hoặc theo gợi ý ĐẠO DIỄN NHỊP GẶP MẶT. Ngay khi nhân vật xuất hiện, PHẢI bám đúng dấu vân tay ngôn ngữ dưới đây từ câu thoại đầu tiên:\n" +
     rows.join("\n")
   );
 }
@@ -396,6 +503,7 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
 
   const accessGateBlock = buildAccessGatePromptBlock(packPayload, ledger, slot, userMessage);
   const heatDirectiveBlock = buildHeatDirectiveBlock(ledger);
+  const encounterDirectorBlock = buildEncounterDirectorBlock(packPayload, ledger, activeIds);
 
   const systemText = applyPronouns(
     [
@@ -414,6 +522,7 @@ export function compileGmRequest(packPayload, slot, userMessage, options = {}) {
       activeHooks.length
         ? `### ACTIVE HIDDEN HOOKS (CHỈ MỞ KHI HÀNH ĐỘNG MC KHỚP TRIGGER_RULE)\n${JSON.stringify(activeHooks, null, 0)}`
         : "",
+      encounterDirectorBlock,
       coreInfluential.length ? `### NPC NÒNG CỐT TRONG ĐẶC KHU HIỆN TẠI\n${coreInfluential.join("\n")}` : "",
       otherDistrictNpcs.length
         ? `### NPC NÒNG CỐT QUẬN KHÁC (TÓM TẮT NHẬN DIỆN)\n${otherDistrictNpcs.join("\n")}`
